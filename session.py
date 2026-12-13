@@ -25,6 +25,7 @@ from store import hash_password
 
 
 class StudentState:
+    """What the server remembers about one student (token, saved seqs, submit time)."""
     def __init__(self, token=None):
         self.token = token            # session token (None = never logged in)
         self.saved = {}               # question_id -> highest stored seq
@@ -33,7 +34,9 @@ class StudentState:
 
 
 class SessionManager:
+    """In-memory view of students, tokens and the exam timer (rebuilt from the database on start)."""
     def __init__(self, state: dict, submit_grace_s: float = 5.0):
+        """Load passwords, sessions, answers and submissions that were read from the database."""
         self.lock = threading.Lock()  # the threaded server uses this from many threads
         self.start_ts = state["exam"]["start_ts"]
         self.end_ts = state["exam"]["end_ts"]
@@ -54,11 +57,13 @@ class SessionManager:
 
     # ---------------- helpers ----------------
     def _state(self, student_id) -> StudentState:
+        """Get the StudentState for a student, creating an empty one if needed."""
         if student_id not in self.students:
             self.students[student_id] = StudentState()
         return self.students[student_id]
 
     def _remember_save(self, student_id, question_id, seq):
+        """Keep only the highest seq per question, and the highest seq overall."""
         st = self._state(student_id)
         if seq > st.saved.get(question_id, 0):
             st.saved[question_id] = seq
@@ -66,17 +71,21 @@ class SessionManager:
 
     # ---------------- timer ----------------
     def remaining_ms(self, now=None) -> int:
+        """Milliseconds left in the exam, by the SERVER clock (never negative)."""
         now = time.time() if now is None else now
         return max(0, int((self.end_ts - now) * 1000))
 
     def exam_over(self, now=None) -> bool:
+        """True once the exam end time has passed."""
         return (time.time() if now is None else now) >= self.end_ts
 
     def submit_window_closed(self, now=None) -> bool:
+        """True once the end time plus the short grace period for SUBMIT has passed."""
         return (time.time() if now is None else now) >= self.end_ts + self.submit_grace_s
 
     # ---------------- authentication ----------------
     def check_password(self, student_id: str, password: str) -> bool:
+        """Hash the given password with the student's salt and compare it safely."""
         record = self.passwords.get(student_id)
         if record is None:
             return False
@@ -86,9 +95,11 @@ class SessionManager:
 
     @staticmethod
     def new_token() -> str:
+        """Create a new random 128-bit session token."""
         return secrets.token_hex(16)      # 128 random bits: impossible to guess
 
     def existing_token(self, student_id: str):
+        """The student's current token, or None if they never logged in."""
         with self.lock:
             st = self.students.get(student_id)
             return st.token if st else None
@@ -100,6 +111,7 @@ class SessionManager:
             self.token_owner[token] = student_id
 
     def student_for_token(self, token):
+        """Which student owns this token (None if the token is unknown)."""
         if not isinstance(token, str):
             return None
         with self.lock:
@@ -107,6 +119,7 @@ class SessionManager:
 
     # ---------------- answers ----------------
     def stored_seq(self, student_id: str, question_id: str) -> int:
+        """Highest seq the server has COMMITTED for this question (0 if none)."""
         with self.lock:
             return self._state(student_id).saved.get(question_id, 0)
 
@@ -116,6 +129,7 @@ class SessionManager:
             self._remember_save(student_id, question_id, seq)
 
     def record_submit(self, student_id: str, ts: float):
+        """Remember the submission time (only the first submission counts)."""
         with self.lock:
             st = self._state(student_id)
             if st.submitted_ts is None:
@@ -129,5 +143,6 @@ class SessionManager:
                     "submitted": st.submitted_ts is not None}
 
     def submitted(self, student_id: str) -> bool:
+        """True if this student has already submitted."""
         with self.lock:
             return self._state(student_id).submitted_ts is not None

@@ -47,7 +47,9 @@ def memory_and_fds():
 
 
 class Metrics:
+    """Thread-safe counters and per-interval latency lists, written to a CSV every second."""
     def __init__(self):
+        """Start with empty counters and latency lists."""
         self.lock = threading.Lock()
         self.counters = {}                 # name -> total since start
         self.latencies = {t: [] for t in TRACKED_TYPES}   # ms, only for the current interval
@@ -57,21 +59,25 @@ class Metrics:
         self.path = None
 
     def inc(self, name: str, amount: int = 1):
+        """Add to a named counter (e.g. 'accepted', 'busy_rejections')."""
         with self.lock:
             self.counters[name] = self.counters.get(name, 0) + amount
 
     def observe(self, msg_type: str, latency_ms: float):
+        """Record how long one request of this type took (milliseconds)."""
         with self.lock:
             if msg_type in self.latencies:
                 self.latencies[msg_type].append(latency_ms)
             self.counters["requests_total"] = self.counters.get("requests_total", 0) + 1
 
     def get(self, name: str) -> int:
+        """Current value of a counter."""
         with self.lock:
             return self.counters.get(name, 0)
 
     # ---------------- CSV reporter ----------------
     def start_reporter(self, folder: str, model: str, tag: str, interval: float, gauges):
+        """Start a background thread that appends one CSV row per interval; returns the file path."""
         os.makedirs(folder, exist_ok=True)
         stamp = time.strftime("%Y%m%d_%H%M%S")
         name = f"server_metrics_{model}_{tag + '_' if tag else ''}{stamp}.csv"
@@ -82,9 +88,11 @@ class Metrics:
         return self.path
 
     def stop(self):
+        """Ask the reporter thread to stop."""
         self._stop.set()
 
     def _report_loop(self, interval):
+        """Every interval: write counters, latency percentiles, CPU, memory and open files to the CSV."""
         counter_names = ["accepted", "rejected_connections", "closed", "idle_timeouts", "read_timeouts",
                          "protocol_errors", "requests_total", "errors_sent", "busy_rejections",
                          "rate_limited", "saves_stored", "saves_duplicate", "store_failures"]

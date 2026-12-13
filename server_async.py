@@ -43,9 +43,11 @@ STORE_WAIT_TIMEOUT = 30.0
 
 
 class AsyncServer:
+    """V3 server: one event loop thread serves every student connection."""
     model = "async"
 
     def __init__(self, config):
+        """Create the shared ExamService; the event loop starts later in start()."""
         self.config = config
         self.service = ExamService(config)
         self.metrics = self.service.metrics
@@ -56,6 +58,7 @@ class AsyncServer:
         self.stopped = None
 
     def gauges(self):
+        """Current numbers for the metrics CSV (connections, queue, threads, tasks)."""
         values = self.service.gauges()
         values["threads"] = threading.active_count()
         values["tasks"] = len(asyncio.all_tasks(self.loop)) if self.loop else 0
@@ -63,6 +66,7 @@ class AsyncServer:
 
     # ------------------------------------------------------------------ lifecycle
     async def start(self):
+        """Open the listening socket, start asyncio's server and the metrics reporter."""
         self.loop = asyncio.get_running_loop()
         self.stopped = asyncio.Event()
         listen_sock = make_listen_socket(self.config)
@@ -76,6 +80,7 @@ class AsyncServer:
         return self.port
 
     async def serve_until_stopped(self):
+        """Keep serving until stop() is called, then close the listening socket."""
         await self.stopped.wait()
         self.server.close()
         await self.server.wait_closed()
@@ -98,6 +103,7 @@ class AsyncServer:
         return self.port
 
     def stop(self):
+        """Stop the event loop (from another thread) and close the database cleanly."""
         if self.loop and self.stopped:
             self.loop.call_soon_threadsafe(self.stopped.set)
         if self.thread:
@@ -106,10 +112,12 @@ class AsyncServer:
 
     # ------------------------------------------------------------------ one connection
     async def handle_connection(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
+        """One coroutine per student: read a message, process it, send the reply, repeat until the connection ends."""
         config = self.config
         ip, port = writer.get_extra_info("peername")[:2]
         self.metrics.inc("accepted")
 
+        # Step 1: may this connection open at all? (global cap + per-IP cap before login)
         ok, reason = self.service.connections.try_open(ip)
         if not ok:
             self.metrics.inc("rejected_connections")
@@ -125,21 +133,26 @@ class AsyncServer:
             await self.close_writer(writer)
             return
 
+        # Step 2: set TCP options on this connection (TCP_NODELAY, keep-alive)
         sock = writer.get_extra_info("socket")
         if sock is not None:
             configure_connection(sock, config)
         conn = ConnInfo(ip, port)
         try:
             while True:
+                # Step 3: how long may we wait for the next message? (shorter before login)
                 wait = config.idle_timeout
                 if not conn.authenticated:
                     wait = min(wait, config.login_timeout - (time.monotonic() - conn.opened))
                     if wait <= 0:
                         raise P.IdleTimeout("no LOGIN/RESUME within login timeout")
 
+                # Step 4: read one full message (awaiting lets other students run meanwhile)
                 msg = await P.read_message_async(reader, idle_timeout=wait, read_timeout=config.read_timeout)
                 started = time.perf_counter()
+                # Step 5: process it (waits for the disk commit if it was a SAVE/SUBMIT/new LOGIN)
                 reply = await self.run_request(msg, conn)
+                # Step 6: send the reply, then record how long it took
                 await P.write_message_async(writer, reply, config.write_timeout)
                 self.metrics.observe(msg["type"], (time.perf_counter() - started) * 1000)
                 if reply.get("type") == P.ERROR:
@@ -150,11 +163,11 @@ class AsyncServer:
                     break
 
         except P.ConnectionClosed:
-            pass
-        except P.IdleTimeout as exc:
+            pass                                          # normal: the client closed first
+        except P.IdleTimeout as exc:                      # silent too long (dead peer / no heartbeat)
             self.metrics.inc("idle_timeouts")
             await self.try_send(writer, P.make_error(P.E_TIMEOUT, str(exc)))
-        except P.ReadTimeout as exc:
+        except P.ReadTimeout as exc:                      # started a message but never finished it (slowloris)
             self.metrics.inc("read_timeouts")
             await self.try_send(writer, P.make_error(P.E_TIMEOUT, str(exc)))
         except P.FrameTooLarge as exc:
@@ -166,15 +179,17 @@ class AsyncServer:
         except (OSError, asyncio.TimeoutError) as exc:      # reset by peer, write timeout (slow reader)
             log.debug("connection %s:%s error: %r", ip, port, exc)
         finally:
+            # Always free this connection's slot in the limiter and close the socket.
             self.service.connections.close(ip, conn.authenticated)
             self.metrics.inc("closed")
             await self.close_writer(writer)
 
     async def run_request(self, msg, conn):
-        if not self.service.inflight.try_acquire():
+        """Process one request; if it needs a database write, pause until the commit is done (other students keep running)."""
+        if not self.service.inflight.try_acquire():  # too many requests in progress -> fail fast with BUSY
             return self.service.busy_error(msg.get("req_id"))
         try:
-            out = self.service.process(msg, conn)
+            out = self.service.process(msg, conn)    # a reply dict, or Pending = 'wait for the disk first'
             while isinstance(out, Pending):          # a LOGIN can wait twice: password hash, then session commit
                 try:
                     # Pause THIS coroutine until the writer thread has committed; others keep running.
@@ -188,6 +203,7 @@ class AsyncServer:
 
     @staticmethod
     async def try_send(writer, message):
+        """Best-effort send of a final error message; ignore failures (the client may be gone)."""
         try:
             await P.write_message_async(writer, message, 1.0)
         except (OSError, asyncio.TimeoutError):
@@ -195,6 +211,7 @@ class AsyncServer:
 
     @staticmethod
     async def close_writer(writer):
+        """Close the connection and wait briefly for the close to finish."""
         try:
             writer.close()
             await asyncio.wait_for(writer.wait_closed(), 2.0)
@@ -203,6 +220,7 @@ class AsyncServer:
 
 
 def main():
+    """Command-line entry point: parse settings, start the server, run until Ctrl+C."""
     config = parse_args("V3 event-driven (asyncio) exam server")
     setup_logging(config.log_level)
     improve_timer_resolution()

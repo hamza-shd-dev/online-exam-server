@@ -129,8 +129,10 @@ class StoreJob:
 
 
 class Store:
+    """The SQLite database plus the single writer thread that commits all writes."""
     def __init__(self, db_path: str, durability: str = "group",
                  group_window_ms: float = 2.0, group_max: int = 500):
+        """Open the database in WAL mode and choose the flush policy (per-save, group or unsafe)."""
         self.db_path = db_path
         self.durability = durability
         self.group_window = group_window_ms / 1000.0
@@ -172,6 +174,7 @@ class Store:
         self._seed_students(num_students)
 
     def _seed_students(self, num_students: int):
+        """Create the simulated student accounts (S0001, S0002, ...) if they do not exist yet."""
         count = self.db.execute("SELECT COUNT(*) FROM students").fetchone()[0]
         if count >= num_students:
             return
@@ -202,18 +205,23 @@ class Store:
     # Public API used by the request handlers (thread-safe: just puts a job in a queue)
     # ------------------------------------------------------------------
     def submit_session(self, student_id: str, token: str) -> Future:
+        """Queue 'save this session token'; the Future completes after the commit."""
         return self._enqueue("session", (student_id, token, time.time()))
 
     def submit_save(self, student_id: str, question_id: str, seq: int, answer: str) -> Future:
+        """Queue 'save this answer'; the Future completes after the commit."""
         return self._enqueue("save", (student_id, question_id, seq, answer, time.time()))
 
     def submit_submit(self, student_id: str) -> Future:
+        """Queue 'record this submission'; the Future completes after the commit."""
         return self._enqueue("submit", (student_id, time.time()))
 
     def queue_length(self) -> int:
+        """How many writes are waiting for the writer thread (shown in metrics)."""
         return self.jobs.qsize()
 
     def _enqueue(self, kind, args) -> Future:
+        """Wrap the request in a StoreJob, put it in the queue, return its Future."""
         job = StoreJob(kind, args)
         self.jobs.put(job)
         return job.future
@@ -222,6 +230,7 @@ class Store:
     # Writer thread
     # ------------------------------------------------------------------
     def start(self):
+        """Start the single writer thread."""
         self.thread = threading.Thread(target=self._writer_loop, name="store-writer", daemon=True)
         self.thread.start()
 
@@ -251,6 +260,7 @@ class Store:
         return batch, stop
 
     def _writer_loop(self):
+        """Writer thread: take a batch of jobs, run them in ONE transaction, COMMIT, then wake the waiters."""
         stop = False
         while not stop:
             job = self.jobs.get()
@@ -278,6 +288,7 @@ class Store:
                 _complete(j.future, result=result)
 
     def _run_job(self, job: StoreJob) -> dict:
+        """Run one job's SQL inside the current transaction (session, save or submit)."""
         if job.kind == "session":
             student_id, token, ts = job.args
             # INSERT OR IGNORE + SELECT: if a session already exists (e.g. two LOGINs raced),
@@ -324,6 +335,7 @@ def read_all_answers(db_path: str) -> dict:
 
 
 def read_submissions(db_path: str) -> dict:
+    """All submissions in the database file (used by tests and verification)."""
     db = sqlite3.connect(db_path)
     try:
         return dict(db.execute("SELECT student_id, submitted_ts FROM submissions"))

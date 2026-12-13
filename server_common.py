@@ -46,12 +46,14 @@ def improve_timer_resolution():
 
 
 def setup_logging(level: str):
+    """Log format used by both servers: time, level, module, message."""
     logging.basicConfig(level=getattr(logging, level.upper(), logging.INFO),
                         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
                         datefmt="%H:%M:%S")
 
 
 def make_listen_socket(config) -> socket.socket:
+    """Create, configure, bind and listen() the server socket (backlog = accept-queue size)."""
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     # Buffer sizes must be set on the LISTENING socket so that accepted sockets
@@ -112,6 +114,7 @@ def lingering_close(sock, wait=0.5):
 
 
 def describe(config, model: str) -> str:
+    """One-line summary of the settings, printed when the server starts."""
     return (f"[{model}] listening on {config.host}:{config.port} | backlog={config.backlog} "
             f"nodelay={int(config.tcp_nodelay)} durability={config.durability} "
             f"max_conn={config.max_connections} max_inflight={config.max_inflight} "

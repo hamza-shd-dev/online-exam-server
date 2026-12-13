@@ -39,12 +39,14 @@ class TokenBucket:
     """
 
     def __init__(self, rate: float, burst: float):
+        """Start with a full bucket."""
         self.rate = rate
         self.burst = burst
         self.tokens = burst
         self.updated = time.monotonic()
 
     def try_take(self) -> bool:
+        """Refill the bucket for the time that passed, then take one token if there is one."""
         now = time.monotonic()
         self.tokens = min(self.burst, self.tokens + (now - self.updated) * self.rate)
         self.updated = now
@@ -63,6 +65,7 @@ class KeyedRateLimiter:
     """One token bucket per key (an IP address or a student id)."""
 
     def __init__(self, rate: float, burst: float, max_keys: int = 100_000):
+        """rate = tokens per second, burst = bucket size, for every key separately."""
         self.rate = rate
         self.burst = burst
         self.max_keys = max_keys
@@ -86,6 +89,7 @@ class ConnectionLimiter:
     """Tracks open connections: a global cap plus a cap on UNAUTHENTICATED connections per IP."""
 
     def __init__(self, max_connections: int, max_unauth_per_ip: int):
+        """Global connection cap plus a per-IP cap for not-yet-logged-in connections."""
         self.max_connections = max_connections
         self.max_unauth_per_ip = max_unauth_per_ip
         self.total = 0
@@ -111,6 +115,7 @@ class ConnectionLimiter:
             self.authenticated += 1
 
     def close(self, ip: str, was_authenticated: bool):
+        """A connection ended: update the counters."""
         with self.lock:
             self.total -= 1
             if was_authenticated:
@@ -119,6 +124,7 @@ class ConnectionLimiter:
                 self._drop_unauth(ip)
 
     def _drop_unauth(self, ip):
+        """Decrease the not-logged-in count for this IP (remove the entry at zero)."""
         count = self.unauth_by_ip.get(ip, 0) - 1
         if count <= 0:
             self.unauth_by_ip.pop(ip, None)
@@ -130,12 +136,14 @@ class InflightLimiter:
     """Counts requests that are currently being processed (including waiting for the disk)."""
 
     def __init__(self, max_inflight: int):
+        """max_inflight = how many requests may be processed at the same time."""
         self.max_inflight = max_inflight
         self.current = 0
         self.peak = 0
         self.lock = threading.Lock()
 
     def try_acquire(self) -> bool:
+        """Take a slot for one request; False means the server is full -> reply BUSY."""
         with self.lock:
             if self.current >= self.max_inflight:
                 return False
@@ -144,5 +152,6 @@ class InflightLimiter:
             return True
 
     def release(self):
+        """Give the slot back when the request is finished."""
         with self.lock:
             self.current -= 1

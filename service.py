@@ -40,6 +40,7 @@ class ConnInfo:
 
     @property
     def authenticated(self):
+        """True once this connection has logged in or resumed."""
         return self.student_id is not None
 
 
@@ -72,7 +73,9 @@ def build_paper(num_questions: int, paper_kb: int) -> dict:
 
 
 class ExamService:
+    """All exam rules (LOGIN, GET_PAPER, SAVE, HEARTBEAT, SUBMIT, RESUME), shared by both servers."""
     def __init__(self, config):
+        """Open the database, load saved state (crash recovery) and create the limiters."""
         self.config = config
         self.metrics = Metrics()
         self.store = Store(config.db_path, config.durability, config.group_window_ms, config.group_max)
@@ -92,6 +95,7 @@ class ExamService:
         self.hash_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="login") if config.hash_in_thread else None
 
     def close(self):
+        """Stop metrics and close the database (finishes queued writes first)."""
         self.metrics.stop()
         self.store.close()
 
@@ -107,6 +111,7 @@ class ExamService:
         }
 
     def busy_error(self, req_id=None):
+        """Reply used when the server is overloaded: BUSY + how long to wait before retrying."""
         self.metrics.inc("busy_rejections")
         return P.make_error(P.E_BUSY, "server busy, retry later", req_id, self.config.busy_retry_ms)
 
@@ -170,12 +175,14 @@ class ExamService:
 
     # ------------------------------------------------------------------
     def _login_reply(self, student_id, token, req_id):
+        """Build LOGIN_OK: token, remaining time, and which answers the server already holds."""
         reply = {"type": P.LOGIN_OK, "req_id": req_id, "student_id": student_id, "token": token,
                  "remaining_ms": self.sessions.remaining_ms(), "server_time": time.time()}
         reply.update(self.sessions.snapshot(student_id))      # saved, last_seq, submitted
         return reply
 
     def _login(self, msg, conn, req_id, password_ok=None):
+        """Check the password, then reuse the student's session or create a new one (saved to disk first)."""
         student_id, password = msg.get("student_id"), msg.get("password")
         if not isinstance(student_id, str) or not isinstance(password, str):
             return P.make_error(P.E_BAD_REQUEST, "LOGIN needs student_id and password", req_id)
@@ -204,6 +211,7 @@ class ExamService:
         return Pending(future, finish)
 
     def _resume(self, msg, conn, req_id):
+        """Reconnect with an existing token; tell the client which saves the server already has."""
         student_id = self.sessions.student_for_token(msg.get("token"))
         if student_id is None:
             return P.make_error(P.E_INVALID_TOKEN, "unknown session token; LOGIN again", req_id)
@@ -215,6 +223,7 @@ class ExamService:
         return reply
 
     def _save(self, msg, student_id, req_id):
+        """Validate a SAVE; ACK duplicates at once, otherwise queue the write and ACK after the commit."""
         seq, question_id, answer = msg.get("seq"), msg.get("question_id"), msg.get("answer")
         if not isinstance(seq, int) or isinstance(seq, bool) or seq <= 0:
             return P.make_error(P.E_BAD_REQUEST, "SAVE needs a positive integer seq", req_id)
@@ -247,10 +256,12 @@ class ExamService:
         return Pending(future, finish)
 
     def _ack(self, seq, question_id, duplicate, req_id):
+        """Build the ACK reply: sequence number, question, duplicate flag and remaining time."""
         return {"type": P.ACK, "req_id": req_id, "ack_seq": seq, "question_id": question_id,
                 "duplicate": duplicate, "remaining_ms": self.sessions.remaining_ms()}
 
     def _submit(self, student_id, req_id):
+        """Final submission; a repeated SUBMIT is ACKed as a duplicate and changes nothing."""
         if self.sessions.submitted(student_id):
             return {"type": P.SUBMIT_ACK, "req_id": req_id, "duplicate": True,
                     "remaining_ms": self.sessions.remaining_ms()}
