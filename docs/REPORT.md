@@ -137,7 +137,7 @@ Python 3.12, standard library only for the server (`socket`, `threading`, `async
 `hmac`, `secrets`); `psutil`/`matplotlib` only for measurement and graphs.
 
 Modules: `protocol.py` (framing, timeouts), `store.py` (WAL, writer thread, flush policies, recovery), `session.py`
-(tokens, timer), `limits.py` (NAT-aware limits), `service.py` (shared logic), the two servers, `client.py` and `loadgen/`.
+(tokens, timer), `limits.py` (NAT-aware limits), `service.py` (shared logic), the two servers, `client.py`, a tkinter desktop client `gui_client.py` on the same protocol, and `loadgen/`.
 
 **Testing** (`python -m unittest discover -s tests`, 57 tests, all passing; each end-to-end test runs on both servers):
 framing with 1-byte-at-a-time delivery, glued frames and 2 MB partial writes; malformed/oversized frames; store

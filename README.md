@@ -37,6 +37,7 @@ python client.py demo --port 9001 --student S0002
 * Simulated accounts: `S0001` … `S2000`, password = `pw` + the digits (`S0042` → `pw0042`).
 * Each student can submit only once. To rerun the demo, use a different `--student`, or restart the server with `--new-exam 1`.
 * Interactive client: `python client.py interactive --port 9000 --student S0003`
+* Desktop window (GUI, tkinter): `python gui_client.py --port 9000 --student S0004`
   (commands: `paper`, `save Q1 my answer`, `hb`, `drop`, `status`, `submit`, `quit`).
 * `python server_threaded.py --help` lists every tunable option (backlog, nodelay, buffers,
   keep-alive, timeouts, limits, durability policy, paper size…).
@@ -106,6 +107,7 @@ your own loopback server or inside the isolated lab; the scripts refuse other ta
 | `server_threaded.py` | V1 thread-per-connection |
 | `server_async.py` | V3 asyncio event loop |
 | `client.py` | client library (reconnect, RESUME, retry with exponential backoff + full jitter) and CLI |
+| `gui_client.py` | desktop window (tkinter) for one student, built on `ExamClient`; same TCP protocol |
 | `docs/PHASE1_ANALYSIS.md` | requirement checklist, architecture, roadmap |
 | `docs/PROTOCOL.md` | protocol specification with example messages |
 

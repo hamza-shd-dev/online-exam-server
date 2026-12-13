@@ -16,6 +16,9 @@ laptop) are two separate programs that run at the same time, so each needs its o
 2. `cd D:\cn\online_exam_server`
 3. Either run the automatic demo: `python client.py demo`
 4. Or play a student yourself: `python client.py --student S0020 interactive`, then type the commands below.
+5. Or use the desktop window (easiest to show in the demo): `python gui_client.py --student S0030`, click
+   **Log in**, pick an answer, **Save answer**, **Simulate Wi-Fi drop**, save again, **Submit exam**. The log at the bottom
+   shows every ACK seq and the reconnect + RESUME; the timer at the top comes from the server clock.
 
 | Command typed inside the client | What it does |
 |---|---|
@@ -97,6 +100,9 @@ releases them at login; `InflightLimiter` makes us reply BUSY quickly instead of
 **server_threaded.py**: the accept loop, then one thread per connection doing read → process → (block on future) → write.
 **server_async.py**: `asyncio.start_server`, one coroutine per connection, `await asyncio.wrap_future(future)`.
 **server_common.py**: backlog, SO_REUSEADDR, TCP_NODELAY, keep-alive timings, buffer sizes, Windows 1 ms timer.
+**gui_client.py**: a tkinter window on top of the same `ExamClient`. Network calls run on ONE worker thread (so the
+window never freezes); results come back through a queue that the window checks every 50 ms, because only the tkinter
+thread may touch widgets. Heartbeat every 20 s; the countdown restarts from every server `remaining_ms`.
 **client.py / loadgen/async_client.py**: reconnect + RESUME, retry with the same seq, full-jitter backoff, req_id matching.
 **loadgen/loadgen.py**: per-student event loop (save / heartbeat / drop / silent / submit), recorder, multi-process.
 
