@@ -1,0 +1,6 @@
+student,group,slow,planned_disconnects,connects,connect_failures,reconnects,resumes,retries,busy,rate_limited,duplicates,server_timeouts,timer_problems,saves_acked,login_ms,submitted,silent_detect_s,final_error
+S0001,mobile,0,0,1,0,0,0,0,0,0,0,0,1,0,250.94,1,,
+S0002,mobile,0,0,1,0,0,0,0,0,0,0,0,1,0,372.17,1,,
+S0003,mobile,0,0,1,0,0,0,0,0,0,0,0,1,0,332.59,1,,
+S0004,mobile,0,0,1,0,0,0,0,0,0,0,0,1,0,301.17,1,,
+S0005,mobile,0,0,1,0,0,0,0,0,0,0,0,1,0,292.47,1,,

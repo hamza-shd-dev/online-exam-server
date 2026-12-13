@@ -1,0 +1,7 @@
+config,reps,sndbuf,sndbuf_ci,cc,mobile_paper_p50_ms,mobile_paper_p50_ms_ci,mobile_paper_p95_ms,mobile_paper_p95_ms_ci,mobile_paper_max_ms,mobile_paper_max_ms_ci,mobile_jain_paper,mobile_failed,mobile_failed_ci,broadband_paper_p50_ms,broadband_paper_p50_ms_ci,broadband_paper_p95_ms,broadband_paper_p95_ms_ci,broadband_paper_max_ms,broadband_paper_max_ms_ci,broadband_jain_paper,broadband_failed,broadband_failed_ci,duration_s,duration_s_ci
+sndbuf-16384_cc-cubic,5,16384.0,0.0,cubic,8563.586,1759.828,13801.61,3301.472,13801.61,3301.472,,0.0,0.0,1073.812,15.277,1107.814,30.599,1107.814,30.599,,0.0,0.0,62.66,6.315
+sndbuf-65536_cc-cubic,5,65536.0,0.0,cubic,7517.22,1758.772,10772.662,1421.904,10772.662,1421.904,,0.0,0.0,964.336,12.155,1095.682,214.349,1095.682,214.349,,0.0,0.0,61.84,4.97
+sndbuf-0_cc-cubic,5,0.0,0.0,cubic,8595.948,2645.063,10945.812,2136.356,10945.812,2136.356,,0.0,0.0,953.476,12.653,964.124,13.82,964.124,13.82,,0.0,0.0,62.42,4.727
+sndbuf-16384_cc-reno,5,16384.0,0.0,reno,10768.338,1072.25,13785.514,2184.176,13785.514,2184.176,,0.0,0.0,1065.242,16.894,1087.056,31.327,1087.056,31.327,,0.0,0.0,69.02,11.434
+sndbuf-65536_cc-reno,5,65536.0,0.0,reno,8584.456,1355.818,13556.376,3196.98,13556.376,3196.98,,0.0,0.0,959.484,17.327,970.482,18.122,970.482,18.122,,0.0,0.0,62.0,5.347
+sndbuf-0_cc-reno,5,0.0,0.0,reno,9813.15,1824.035,14436.456,3844.113,14436.456,3844.113,,0.0,0.0,955.5,14.764,968.104,15.635,968.104,15.635,,0.0,0.0,62.84,5.275

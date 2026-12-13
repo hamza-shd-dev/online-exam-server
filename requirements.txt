@@ -1,0 +1,3 @@
+# Only the Python standard library is required.
+# Optional (memory/handle counts on Windows in the metrics CSV):
+# psutil

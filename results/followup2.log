@@ -1,0 +1,118 @@
++ python experiments/drop_reps.py E3 config:nodelay-0
+E3: removed 15 rows
++ python experiments/drop_reps.py E8 config:nodelay-0
+E8: removed 10 rows
++ python experiments/drop_reps.py LAB_NAGLE config:nodelay-0
+LAB_NAGLE: removed 10 rows
++ python labnet/lab.py nagle --reps 5
+[LAB_NAGLE] 11/20 nodelay-0_split_writes-0 rep 1 ...
+[LAB_NAGLE]   -> ok in 43.1 s
+[LAB_NAGLE] 12/20 nodelay-0_split_writes-0 rep 2 ...
+[LAB_NAGLE]   -> ok in 41.9 s
+[LAB_NAGLE] 13/20 nodelay-0_split_writes-0 rep 3 ...
+[LAB_NAGLE]   -> ok in 42.1 s
+[LAB_NAGLE] 14/20 nodelay-0_split_writes-0 rep 4 ...
+[LAB_NAGLE]   -> ok in 42.1 s
+[LAB_NAGLE] 15/20 nodelay-0_split_writes-0 rep 5 ...
+[LAB_NAGLE]   -> ok in 42.0 s
+[LAB_NAGLE] 16/20 nodelay-0_split_writes-1 rep 1 ...
+[LAB_NAGLE]   -> ok in 41.8 s
+[LAB_NAGLE] 17/20 nodelay-0_split_writes-1 rep 2 ...
+[LAB_NAGLE]   -> ok in 42.0 s
+[LAB_NAGLE] 18/20 nodelay-0_split_writes-1 rep 3 ...
+[LAB_NAGLE]   -> ok in 41.9 s
+[LAB_NAGLE] 19/20 nodelay-0_split_writes-1 rep 4 ...
+[LAB_NAGLE]   -> ok in 41.8 s
+[LAB_NAGLE] 20/20 nodelay-0_split_writes-1 rep 5 ...
+[LAB_NAGLE]   -> ok in 43.0 s
++ python experiments/e8_tuning.py --reps 5
+[E8] 11/20 nodelay-0_split_writes-0 rep 1 ...
+[E8]   -> ok in 36.4 s
+[E8] 12/20 nodelay-0_split_writes-0 rep 2 ...
+[E8]   -> ok in 36.4 s
+[E8] 13/20 nodelay-0_split_writes-0 rep 3 ...
+[E8]   -> ok in 36.3 s
+[E8] 14/20 nodelay-0_split_writes-0 rep 4 ...
+[E8]   -> ok in 36.3 s
+[E8] 15/20 nodelay-0_split_writes-0 rep 5 ...
+[E8]   -> ok in 36.2 s
+[E8] 16/20 nodelay-0_split_writes-1 rep 1 ...
+[E8]   -> ok in 37.3 s
+[E8] 17/20 nodelay-0_split_writes-1 rep 2 ...
+[E8]   -> ok in 36.3 s
+[E8] 18/20 nodelay-0_split_writes-1 rep 3 ...
+[E8]   -> ok in 36.4 s
+[E8] 19/20 nodelay-0_split_writes-1 rep 4 ...
+[E8]   -> ok in 42.5 s
+[E8] 20/20 nodelay-0_split_writes-1 rep 5 ...
+[E8]   -> ok in 36.3 s
++ python experiments/e3_deadline.py --reps 5
+[E3] 6/30 model-threaded_nodelay-0_durability-per-save rep 1 ...
+[E3]   -> ok in 40.2 s
+[E3] 7/30 model-threaded_nodelay-0_durability-per-save rep 2 ...
+[E3]   -> ok in 47.9 s
+[E3] 8/30 model-threaded_nodelay-0_durability-per-save rep 3 ...
+[E3]   -> ok in 43.2 s
+[E3] 9/30 model-threaded_nodelay-0_durability-per-save rep 4 ...
+[E3]   -> ok in 40.1 s
+[E3] 10/30 model-threaded_nodelay-0_durability-per-save rep 5 ...
+[E3]   -> ok in 40.0 s
+[E3] 16/30 model-threaded_nodelay-0_durability-group rep 1 ...
+[E3]   -> ok in 37.0 s
+[E3] 17/30 model-threaded_nodelay-0_durability-group rep 2 ...
+[E3]   -> ok in 37.1 s
+[E3] 18/30 model-threaded_nodelay-0_durability-group rep 3 ...
+[E3]   -> ok in 37.1 s
+[E3] 19/30 model-threaded_nodelay-0_durability-group rep 4 ...
+[E3]   -> ok in 36.9 s
+[E3] 20/30 model-threaded_nodelay-0_durability-group rep 5 ...
+[E3]   -> ok in 37.1 s
+[E3] 26/30 model-threaded_nodelay-0_durability-unsafe rep 1 ...
+[E3]   -> ok in 37.1 s
+[E3] 27/30 model-threaded_nodelay-0_durability-unsafe rep 2 ...
+[E3]   -> ok in 37.1 s
+[E3] 28/30 model-threaded_nodelay-0_durability-unsafe rep 3 ...
+[E3]   -> ok in 37.0 s
+[E3] 29/30 model-threaded_nodelay-0_durability-unsafe rep 4 ...
+[E3]   -> ok in 37.1 s
+[E3] 30/30 model-threaded_nodelay-0_durability-unsafe rep 5 ...
+[E3]   -> ok in 37.2 s
++ python experiments/results_report.py
+wrote results/RESULTS.md
++ python experiments/capacity_model.py
+wrote C:\Users\ahsan\Desktop\cn\online_exam_server\results\analysis\capacity_model.md
++ python experiments/plot_results.py
+wrote e1_save_p99.png
+wrote e1_save_p50.png
+wrote e1_memory.png
+wrote e1_cpu.png
+wrote e1_threads.png
+wrote e1_submit_p99.png
+wrote e2_login.png
+wrote e2_syn_retrans.png
+wrote e2_setup_cdf.png
+wrote e3_submit.png
+wrote e3_all_acked.png
+wrote e4_peak_tw.png
+wrote e4_failures.png
+wrote e4_latency.png
+wrote e4_timewait_timeline.png
+wrote e5_recovery.png
+wrote e6_groups.png
+wrote e6_silent.png
+wrote e7_failure_rate.png
+wrote e7_login.png
+wrote e8_nagle.png
+wrote lab_e2_counters.png
+wrote lab_e2_login.png
+wrote lab_e2_setup_cdf.png
+wrote lab_e4_fin_timeout.png
+wrote lab_e6_groups.png
+wrote lab_e6_paper.png
+wrote lab_deadpeer.png
+wrote lab_e7_failures.png
+wrote lab_e7_setup.png
+wrote lab_nagle.png
+wrote lab_e8_paper.png
++ echo FOLLOWUP2_DONE
+FOLLOWUP2_DONE

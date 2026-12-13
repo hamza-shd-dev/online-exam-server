@@ -1,0 +1,3 @@
+config,reps,detector,detection_s,detection_s_ci,detection_since_last_data_s,detection_since_last_data_s_ci,duration_s,duration_s_ci
+detector-heartbeat,5,heartbeat,21.4,0.351,30.7,0.691,56.98,2.268
+detector-keepalive,5,keepalive,16.4,0.633,26.06,0.516,51.54,0.461

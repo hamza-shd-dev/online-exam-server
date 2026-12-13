@@ -1,0 +1,56 @@
++ python experiments/e1_concurrency.py --sizes 2000 --exp E1r --reps 5
+[E1r] 1/10 model-threaded_clients-2000 rep 1 ...
+[E1r]   -> ok in 52.2 s
+[E1r] 2/10 model-threaded_clients-2000 rep 2 ...
+[E1r]   -> ok in 52.2 s
+[E1r] 3/10 model-threaded_clients-2000 rep 3 ...
+[E1r]   -> ok in 52.3 s
+[E1r] 4/10 model-threaded_clients-2000 rep 4 ...
+[E1r]   -> ok in 52.8 s
+[E1r] 5/10 model-threaded_clients-2000 rep 5 ...
+[E1r]   -> ok in 52.2 s
+[E1r] 6/10 model-async_clients-2000 rep 1 ...
+[E1r]   -> ok in 52.5 s
+[E1r] 7/10 model-async_clients-2000 rep 2 ...
+[E1r]   -> ok in 52.1 s
+[E1r] 8/10 model-async_clients-2000 rep 3 ...
+[E1r]   -> ok in 52.2 s
+[E1r] 9/10 model-async_clients-2000 rep 4 ...
+[E1r]   -> ok in 52.2 s
+[E1r] 10/10 model-async_clients-2000 rep 5 ...
+[E1r]   -> ok in 52.2 s
++ python experiments/drop_reps.py E1b config:hash_in_thread-1
+E1b: removed 10 rows
++ python experiments/e1b_async_offload.py --reps 5
+[E1b] 2/20 model-async_clients-1000_hash_in_thread-1 rep 1 ...
+[E1b]   -> ok in 51.9 s
+[E1b] 4/20 model-async_clients-2000_hash_in_thread-1 rep 1 ...
+[E1b]   -> ok in 52.2 s
+[E1b] 6/20 model-async_clients-1000_hash_in_thread-1 rep 2 ...
+[E1b]   -> ok in 52.3 s
+[E1b] 8/20 model-async_clients-2000_hash_in_thread-1 rep 2 ...
+[E1b]   -> ok in 51.9 s
+[E1b] 10/20 model-async_clients-1000_hash_in_thread-1 rep 3 ...
+[E1b]   -> ok in 51.7 s
+[E1b] 12/20 model-async_clients-2000_hash_in_thread-1 rep 3 ...
+OSError: [Errno 28] No space left on device
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\ahsan\Desktop\cn\online_exam_server\experiments\e1b_async_offload.py", line 39, in <module>
+    main()
+  File "C:\Users\ahsan\Desktop\cn\online_exam_server\experiments\e1b_async_offload.py", line 35, in main
+    run_matrix("E1b" + ("_quick" if args.quick else ""), configs, 1 if args.quick else args.reps, run_one)
+  File "C:\Users\ahsan\Desktop\cn\online_exam_server\experiments\common.py", line 303, in run_matrix
+    _append_row(runs_path, row)
+  File "C:\Users\ahsan\Desktop\cn\online_exam_server\experiments\common.py", line 322, in _append_row
+    with open(path, "w", newline="", encoding="utf-8") as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 28] No space left on device
++ python -m unittest discover -s tests
+E+ python experiments/results_report.py
+wrote results/RESULTS.md
++ python experiments/capacity_model.py
+wrote C:\Users\ahsan\Desktop\cn\online_exam_server\results\analysis\capacity_model.md
++ python experiments/plot_results.py

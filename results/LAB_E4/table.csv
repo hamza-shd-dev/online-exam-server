@@ -1,0 +1,5 @@
+config,reps,closer,fin_timeout,fin_timeout_ci,tw_client_at_end,tw_client_at_end_ci,tw_server_at_end,tw_server_at_end_ci,tw_drain_s,tw_drain_s_ci,connect_attempts,connect_attempts_ci,connect_failures,connect_failures_ci,save_p50_ms,save_p50_ms_ci,save_p99_ms,save_p99_ms_ci,duration_s,duration_s_ci
+closer-client_fin_timeout-60,3,client,60.0,0.0,11970.333,103.312,0.0,0.0,63.167,0.574,11969.333,103.312,0.0,0.0,188.9,778.413,415.46,1584.486,106.933,23.634
+closer-client_fin_timeout-10,3,client,10.0,0.0,11972.667,91.089,0.0,0.0,63.6,1.083,11971.667,91.089,0.0,0.0,192.323,790.884,443.84,1597.842,113.533,35.696
+closer-server_fin_timeout-60,3,server,60.0,0.0,2155.333,1347.383,8695.0,1482.931,63.4,2.865,11952.0,177.539,0.0,0.0,168.47,684.612,581.317,1338.991,113.567,33.179
+closer-server_fin_timeout-10,3,server,10.0,0.0,1904.667,650.32,8898.333,1282.776,61.467,1.413,11977.333,62.472,0.0,0.0,189.43,773.66,525.733,1424.632,111.967,29.879

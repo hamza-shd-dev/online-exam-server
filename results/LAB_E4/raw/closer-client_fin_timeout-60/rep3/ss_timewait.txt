@@ -1,0 +1,20 @@
+Total: 3
+TCP:   12036 (estab 0, closed 12035, orphaned 0, timewait 11987)
+
+Transport Total     IP        IPv6
+RAW	  0         0         0        
+UDP	  1         1         0        
+TCP	  1         1         0        
+INET	  2         2         0        
+FRAG	  0         0         0        
+
+Total: 4
+TCP:   49 (estab 0, closed 47, orphaned 0, timewait 0)
+
+Transport Total     IP        IPv6
+RAW	  0         0         0        
+UDP	  1         1         0        
+TCP	  2         2         0        
+INET	  3         3         0        
+FRAG	  0         0         0        
+

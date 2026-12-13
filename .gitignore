@@ -1,0 +1,17 @@
+data/
+__pycache__/
+*.pyc
+results/smoke/
+
+# --- large / regenerable data (kept locally, not on GitHub) ---
+*.db
+*.db-shm
+*.db-wal
+results/_discarded/
+results/_smoke/
+# acked.json is the client-side ACK log; its check result is kept in verify.json
+results/**/acked.json
+# per-request latency logs: keep repetition 1 of each configuration only
+results/**/requests.csv
+!results/**/rep1/**/requests.csv
+!results/**/rep1/requests.csv

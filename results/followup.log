@@ -1,0 +1,193 @@
++ python experiments/drop_reps.py LAB_E6 1
+LAB_E6: removed 2 rows
++ for e in LAB_E2 LAB_E4 LAB_E7 LAB_E8 LAB_DEADPEER
++ python experiments/drop_reps.py LAB_E2 errors
+LAB_E2: removed 0 rows
++ for e in LAB_E2 LAB_E4 LAB_E7 LAB_E8 LAB_DEADPEER
++ python experiments/drop_reps.py LAB_E4 errors
+LAB_E4: removed 0 rows
++ for e in LAB_E2 LAB_E4 LAB_E7 LAB_E8 LAB_DEADPEER
++ python experiments/drop_reps.py LAB_E7 errors
+LAB_E7: removed 0 rows
++ for e in LAB_E2 LAB_E4 LAB_E7 LAB_E8 LAB_DEADPEER
++ python experiments/drop_reps.py LAB_E8 errors
+LAB_E8: removed 1 rows
++ for e in LAB_E2 LAB_E4 LAB_E7 LAB_E8 LAB_DEADPEER
++ python experiments/drop_reps.py LAB_DEADPEER errors
+LAB_DEADPEER: removed 0 rows
++ python labnet/lab.py e8 --reps 5
+[LAB_E8] 18/30 sndbuf-16384_cc-reno rep 3 ...
+[LAB_E8]   -> ok in 69.8 s
++ python labnet/lab.py e4 --reps 3
++ python labnet/lab.py e6 --reps 5
+[LAB_E6] 1/10 model-threaded rep 1 ...
+[LAB_E6]   -> ok in 94.5 s
+[LAB_E6] 6/10 model-async rep 1 ...
+[LAB_E6]   -> ok in 93.5 s
++ python labnet/lab.py nagle --reps 5
+[LAB_NAGLE] 1/20 nodelay-1_split_writes-0 rep 1 ...
+[LAB_NAGLE]   -> ok in 43.1 s
+[LAB_NAGLE] 2/20 nodelay-1_split_writes-0 rep 2 ...
+[LAB_NAGLE]   -> ok in 42.3 s
+[LAB_NAGLE] 3/20 nodelay-1_split_writes-0 rep 3 ...
+[LAB_NAGLE]   -> ok in 42.4 s
+[LAB_NAGLE] 4/20 nodelay-1_split_writes-0 rep 4 ...
+[LAB_NAGLE]   -> ok in 41.9 s
+[LAB_NAGLE] 5/20 nodelay-1_split_writes-0 rep 5 ...
+[LAB_NAGLE]   -> ok in 41.9 s
+[LAB_NAGLE] 6/20 nodelay-1_split_writes-1 rep 1 ...
+[LAB_NAGLE]   -> ok in 42.0 s
+[LAB_NAGLE] 7/20 nodelay-1_split_writes-1 rep 2 ...
+[LAB_NAGLE]   -> ok in 42.0 s
+[LAB_NAGLE] 8/20 nodelay-1_split_writes-1 rep 3 ...
+[LAB_NAGLE]   -> ok in 41.9 s
+[LAB_NAGLE] 9/20 nodelay-1_split_writes-1 rep 4 ...
+[LAB_NAGLE]   -> ok in 41.7 s
+[LAB_NAGLE] 10/20 nodelay-1_split_writes-1 rep 5 ...
+[LAB_NAGLE]   -> ok in 41.9 s
+[LAB_NAGLE] 11/20 nodelay-0_split_writes-0 rep 1 ...
+[LAB_NAGLE]   -> ok in 41.8 s
+[LAB_NAGLE] 12/20 nodelay-0_split_writes-0 rep 2 ...
+[LAB_NAGLE]   -> ok in 42.1 s
+[LAB_NAGLE] 13/20 nodelay-0_split_writes-0 rep 3 ...
+[LAB_NAGLE]   -> ok in 42.0 s
+[LAB_NAGLE] 14/20 nodelay-0_split_writes-0 rep 4 ...
+[LAB_NAGLE]   -> ok in 41.7 s
+[LAB_NAGLE] 15/20 nodelay-0_split_writes-0 rep 5 ...
+[LAB_NAGLE]   -> ok in 42.6 s
+[LAB_NAGLE] 16/20 nodelay-0_split_writes-1 rep 1 ...
+[LAB_NAGLE]   -> ok in 41.8 s
+[LAB_NAGLE] 17/20 nodelay-0_split_writes-1 rep 2 ...
+[LAB_NAGLE]   -> ok in 42.1 s
+[LAB_NAGLE] 18/20 nodelay-0_split_writes-1 rep 3 ...
+[LAB_NAGLE]   -> ok in 41.8 s
+[LAB_NAGLE] 19/20 nodelay-0_split_writes-1 rep 4 ...
+[LAB_NAGLE]   -> ok in 41.9 s
+[LAB_NAGLE] 20/20 nodelay-0_split_writes-1 rep 5 ...
+[LAB_NAGLE]   -> ok in 41.9 s
++ python experiments/e1b_async_offload.py --reps 5
+[E1b] 1/20 model-async_clients-1000_hash_in_thread-0 rep 1 ...
+[E1b]   -> ok in 53.8 s
+[E1b] 2/20 model-async_clients-1000_hash_in_thread-0 rep 2 ...
+[E1b]   -> ok in 51.9 s
+[E1b] 3/20 model-async_clients-1000_hash_in_thread-0 rep 3 ...
+[E1b]   -> ok in 51.9 s
+[E1b] 4/20 model-async_clients-1000_hash_in_thread-0 rep 4 ...
+[E1b]   -> ok in 51.8 s
+[E1b] 5/20 model-async_clients-1000_hash_in_thread-0 rep 5 ...
+[E1b]   -> ok in 51.9 s
+[E1b] 6/20 model-async_clients-1000_hash_in_thread-1 rep 1 ...
+[E1b]   -> ok in 52.1 s
+[E1b] 7/20 model-async_clients-1000_hash_in_thread-1 rep 2 ...
+[E1b]   -> ok in 51.9 s
+[E1b] 8/20 model-async_clients-1000_hash_in_thread-1 rep 3 ...
+[E1b]   -> ok in 51.9 s
+[E1b] 9/20 model-async_clients-1000_hash_in_thread-1 rep 4 ...
+[E1b]   -> ok in 51.9 s
+[E1b] 10/20 model-async_clients-1000_hash_in_thread-1 rep 5 ...
+[E1b]   -> ok in 51.9 s
+[E1b] 11/20 model-async_clients-2000_hash_in_thread-0 rep 1 ...
+[E1b]   -> ok in 52.3 s
+[E1b] 12/20 model-async_clients-2000_hash_in_thread-0 rep 2 ...
+[E1b]   -> ok in 52.3 s
+[E1b] 13/20 model-async_clients-2000_hash_in_thread-0 rep 3 ...
+[E1b]   -> ok in 52.2 s
+[E1b] 14/20 model-async_clients-2000_hash_in_thread-0 rep 4 ...
+[E1b]   -> ok in 52.3 s
+[E1b] 15/20 model-async_clients-2000_hash_in_thread-0 rep 5 ...
+[E1b]   -> ok in 52.3 s
+[E1b] 16/20 model-async_clients-2000_hash_in_thread-1 rep 1 ...
+[E1b]   -> ok in 52.4 s
+[E1b] 17/20 model-async_clients-2000_hash_in_thread-1 rep 2 ...
+[E1b]   -> ok in 52.2 s
+[E1b] 18/20 model-async_clients-2000_hash_in_thread-1 rep 3 ...
+[E1b]   -> ok in 52.3 s
+[E1b] 19/20 model-async_clients-2000_hash_in_thread-1 rep 4 ...
+[E1b]   -> ok in 52.2 s
+[E1b] 20/20 model-async_clients-2000_hash_in_thread-1 rep 5 ...
+[E1b]   -> ok in 52.2 s
++ python experiments/e7_security.py --reps 5 --cases slow_weak,nat_strict --exp E7b
+[E7b] 1/10 model-threaded_case-slow_weak rep 1 ...
+[E7b]   -> ok in 63.1 s
+[E7b] 2/10 model-threaded_case-slow_weak rep 2 ...
+[E7b]   -> ok in 62.9 s
+[E7b] 3/10 model-threaded_case-slow_weak rep 3 ...
+[E7b]   -> ok in 62.8 s
+[E7b] 4/10 model-threaded_case-slow_weak rep 4 ...
+[E7b]   -> ok in 62.7 s
+[E7b] 5/10 model-threaded_case-slow_weak rep 5 ...
+[E7b]   -> ok in 62.8 s
+[E7b] 6/10 model-threaded_case-nat_strict rep 1 ...
+[E7b]   -> ok in 54.5 s
+[E7b] 7/10 model-threaded_case-nat_strict rep 2 ...
+[E7b]   -> ok in 54.4 s
+[E7b] 8/10 model-threaded_case-nat_strict rep 3 ...
+[E7b]   -> ok in 54.5 s
+[E7b] 9/10 model-threaded_case-nat_strict rep 4 ...
+[E7b]   -> ok in 54.5 s
+[E7b] 10/10 model-threaded_case-nat_strict rep 5 ...
+[E7b]   -> ok in 54.2 s
++ python -m unittest discover -s tests
+..................C:\Users\ahsan\AppData\Local\Programs\Python\Python312\Lib\_weakrefset.py:39: ResourceWarning: unclosed <socket.socket fd=712, family=2, type=1, proto=0, laddr=('127.0.0.1', 56454), raddr=('127.0.0.1', 56453)>
+  def _remove(item, selfref=ref(self)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+....C:\Users\ahsan\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py:589: ResourceWarning: unclosed <socket.socket fd=572, family=2, type=1, proto=0, laddr=('127.0.0.1', 56484), raddr=('127.0.0.1', 56482)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.............C:\Users\ahsan\Desktop\cn\online_exam_server\store.py:183: ResourceWarning: unclosed <socket.socket fd=692, family=2, type=1, proto=0, laddr=('127.0.0.1', 56572), raddr=('127.0.0.1', 56571)>
+  self.db.execute("INSERT OR IGNORE INTO students VALUES (?, ?, ?)",
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+C:\Users\ahsan\Desktop\cn\online_exam_server\store.py:183: ResourceWarning: unclosed <socket.socket fd=1244, family=2, type=1, proto=0, laddr=('127.0.0.1', 56561), raddr=('127.0.0.1', 56560)>
+  self.db.execute("INSERT OR IGNORE INTO students VALUES (?, ?, ?)",
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.....C:\Users\ahsan\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py:589: ResourceWarning: unclosed <socket.socket fd=180, family=2, type=1, proto=0, laddr=('127.0.0.1', 56589), raddr=('127.0.0.1', 56587)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.................
+----------------------------------------------------------------------
+Ran 57 tests in 37.655s
+
+OK
+
+    [server_async.py] 400 ACKed answers before the crash, 0 lost
+
+    [server_threaded.py] 400 ACKed answers before the crash, 0 lost
++ python experiments/results_report.py
+wrote results/RESULTS.md
++ python experiments/capacity_model.py
+wrote C:\Users\ahsan\Desktop\cn\online_exam_server\results\analysis\capacity_model.md
++ python experiments/plot_results.py
+wrote e1_save_p99.png
+wrote e1_save_p50.png
+wrote e1_memory.png
+wrote e1_cpu.png
+wrote e1_threads.png
+wrote e1_submit_p99.png
+wrote e2_login.png
+wrote e2_syn_retrans.png
+wrote e2_setup_cdf.png
+wrote e3_submit.png
+wrote e3_all_acked.png
+wrote e4_peak_tw.png
+wrote e4_failures.png
+wrote e4_latency.png
+wrote e4_timewait_timeline.png
+wrote e5_recovery.png
+wrote e6_groups.png
+wrote e6_silent.png
+wrote e7_failure_rate.png
+wrote e7_login.png
+wrote e8_nagle.png
+wrote lab_e2_counters.png
+wrote lab_e2_login.png
+wrote lab_e2_setup_cdf.png
+wrote lab_e4_fin_timeout.png
+wrote lab_e6_groups.png
+wrote lab_e6_paper.png
+wrote lab_deadpeer.png
+wrote lab_e7_failures.png
+wrote lab_e7_setup.png
+wrote lab_nagle.png
+wrote lab_e8_paper.png
++ echo FOLLOWUP_DONE
+FOLLOWUP_DONE

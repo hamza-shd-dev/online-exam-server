@@ -1,0 +1,6 @@
+student,group,slow,planned_disconnects,connects,connect_failures,reconnects,resumes,retries,busy,rate_limited,duplicates,server_timeouts,timer_problems,saves_acked,login_ms,submitted,silent_detect_s,final_error
+S0101,broadband,0,0,1,0,0,0,0,0,0,0,0,1,1,69.26,1,,
+S0102,broadband,0,0,1,0,0,0,0,0,0,0,0,1,0,88.3,1,,
+S0103,broadband,0,0,1,0,0,0,0,0,0,0,0,1,0,89.39,1,,
+S0104,broadband,0,0,1,0,0,0,0,0,0,0,0,1,0,87.27,1,,
+S0105,broadband,0,0,1,0,0,0,0,0,0,0,0,1,0,100.48,1,,

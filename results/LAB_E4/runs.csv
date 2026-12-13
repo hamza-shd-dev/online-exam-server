@@ -1,0 +1,13 @@
+config,rep,closer,fin_timeout,tw_client_at_end,tw_server_at_end,tw_drain_s,connect_attempts,connect_failures,save_p50_ms,save_p99_ms,status,duration_s
+closer-client_fin_timeout-60,1,client,60,11923,0,62.9,11922,0,550.7,1151.87,ok,117.9
+closer-client_fin_timeout-10,1,client,10,11931,0,63.8,11930,0,559.92,1185.77,ok,129.4
+closer-server_fin_timeout-60,1,server,60,2773,8135,63.5,11870,0,486.67,1178.72,ok,126.7
+closer-server_fin_timeout-10,1,server,10,2173,8307,61.0,11949,0,549.02,1187.87,ok,124.7
+closer-client_fin_timeout-60,2,client,60,12001,0,63.3,12000,0,8.08,40.1,ok,102.0
+closer-client_fin_timeout-60,3,client,60,11987,0,63.3,11986,0,7.92,54.41,ok,100.9
+closer-client_fin_timeout-10,2,client,10,12000,0,63.1,11999,0,8.68,44.28,ok,109.8
+closer-client_fin_timeout-10,3,client,10,11987,0,63.9,11986,0,8.37,101.47,ok,101.4
+closer-server_fin_timeout-60,2,server,60,1757,9323,64.5,12001,0,10.41,433.69,ok,114.0
+closer-server_fin_timeout-60,3,server,60,1936,8627,62.2,11985,0,8.33,131.54,ok,100.0
+closer-server_fin_timeout-10,2,server,10,1891,9260,61.3,11997,0,8.92,190.13,ok,110.4
+closer-server_fin_timeout-10,3,server,10,1650,9128,62.1,11986,0,10.35,199.2,ok,100.8

@@ -1,0 +1,60 @@
+# Isolated exam lab.
+#   * network "examnet" is INTERNAL: containers can reach each other but NOT the internet
+#     or the university network. All attack-style tests (E7) run only here.
+#   * kernel TCP settings are per container (network namespace) and set through env vars,
+#     e.g.  SOMAXCONN=128 SYNCOOKIES=0 docker compose up -d --force-recreate
+#   * ../results is shared, so every container writes its output straight to the host.
+name: examlab
+
+x-node: &node
+  image: examlab:latest
+  cap_add: [NET_ADMIN, NET_RAW]
+  ulimits:
+    nofile: {soft: 65535, hard: 65535}
+  volumes:
+    - ../results:/app/results
+  command: ["sleep", "infinity"]
+
+networks:
+  examnet:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.77.0.0/24
+
+services:
+  server:
+    <<: *node
+    build: {context: .., dockerfile: labnet/Dockerfile}
+    hostname: server
+    networks: {examnet: {ipv4_address: 10.77.0.10}}
+    sysctls:
+      net.core.somaxconn: "${SOMAXCONN:-4096}"
+      net.ipv4.tcp_max_syn_backlog: "${SYN_BACKLOG:-4096}"
+      net.ipv4.tcp_syncookies: "${SYNCOOKIES:-1}"
+      net.ipv4.tcp_congestion_control: "${CC:-cubic}"
+      net.ipv4.tcp_fin_timeout: "${FIN_TIMEOUT:-60}"
+      net.ipv4.tcp_no_metrics_save: "${NO_METRICS:-0}"
+
+  campus:          # NAT-ed campus lab: ONE address for ~50 % of the students
+    <<: *node
+    hostname: campus
+    networks: {examnet: {ipv4_address: 10.77.0.21}}
+    sysctls:
+      net.ipv4.ip_local_port_range: "1024 65535"
+      net.ipv4.tcp_fin_timeout: "${FIN_TIMEOUT:-60}"
+
+  broadband:
+    <<: *node
+    hostname: broadband
+    networks: {examnet: {ipv4_address: 10.77.0.22}}
+
+  mobile:
+    <<: *node
+    hostname: mobile
+    networks: {examnet: {ipv4_address: 10.77.0.23}}
+
+  attacker:        # used only by E7, only inside this internal network
+    <<: *node
+    hostname: attacker
+    networks: {examnet: {ipv4_address: 10.77.0.66}}
