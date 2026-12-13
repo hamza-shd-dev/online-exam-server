@@ -15,3 +15,6 @@ results/**/acked.json
 results/**/requests.csv
 !results/**/rep1/**/requests.csv
 !results/**/rep1/requests.csv
+
+# metrics CSVs written by ad-hoc demo servers
+/results/server_metrics_async_2026121[3-9]_*.csv

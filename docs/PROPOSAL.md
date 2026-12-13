@@ -1,6 +1,6 @@
 # D1 – Proposal: Scalable, Hardened Online-Exam Server over TCP
 
-**Course:** Computer Networks · **Assignment 3** · **Group:** Ali (reg. no. ______), Hamza (reg. no. ______), Qais (reg. no. ______)
+**Course:** Computer Networks · **Assignment 3** · **Group:** Ali Abbas (SP25-BSE-014), Hamza Shahzad (SP25-BSE-047), Muhammad Qais Shah (SP25-BSE-095)
 
 ## 1. Problem analysis
 2,000 students take a timed exam at the same time. They connect from campus labs (many behind one NAT
@@ -80,9 +80,9 @@ E8 NODELAY, socket buffers, reno vs cubic. ≥ 5 seeds per configuration, mean �
 ## 8. Work split
 | Member | Owns (code) | Owns (experiments / report) |
 |---|---|---|
-| Ali | `protocol.py` (framing), `server_threaded.py` (V1), `server_common.py`, `client.py`, protocol tests | E2 login burst / backlog, E4 TIME_WAIT, E8 Nagle; report §2 background |
-| Hamza | `server_async.py` (V3), `service.py`, `session.py`, `store.py` (durability, group commit, recovery), store and crash tests | E1 concurrency, E3 deadline spike, E5 failures and recovery; report §3–4 design and implementation |
-| Qais | `limits.py`, `metrics.py`, `loadgen/`, `labnet/` (Docker + tc netem), plotting scripts | E6 heterogeneous clients, E7 security, analytical capacity model; report §7–8 |
+| Ali Abbas | `protocol.py` (framing), `server_threaded.py` (V1), `server_common.py`, `client.py`, protocol tests | E2 login burst / backlog, E4 TIME_WAIT, E8 Nagle; report §2 background |
+| Hamza Shahzad | `server_async.py` (V3), `service.py`, `session.py`, `store.py` (durability, group commit, recovery), store and crash tests | E1 concurrency, E3 deadline spike, E5 failures and recovery; report §3–4 design and implementation |
+| Muhammad Qais Shah | `limits.py`, `metrics.py`, `loadgen/`, `labnet/` (Docker + tc netem), plotting scripts | E6 heterogeneous clients, E7 security, analytical capacity model; report §7–8 |
 
 All three members review the report, the trade-off discussion and the recommendation together, and each
 member prepares to explain their own modules and experiments in the viva.

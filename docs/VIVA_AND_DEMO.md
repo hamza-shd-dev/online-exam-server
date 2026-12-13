@@ -1,5 +1,48 @@
 # D5 – Demo plan, failure-and-recovery run, code walkthrough, viva question bank
 
+## How to start the project: two terminals
+
+The project is terminal-based. The **server** (the university's exam computer) and the **client** (one student's
+laptop) are two separate programs that run at the same time, so each needs its own PowerShell window.
+
+**Terminal 1: the server**
+1. Press the Windows key, type `powershell`, press Enter.
+2. Go into the project folder: `cd D:\cn\online_exam_server` (or the folder where you cloned the repository, e.g. `cd C:\Users\<you>\online-exam-server`; the prompt must end in the project folder name).
+3. Start the server with a fresh exam: `python server_async.py --new-exam 1`
+4. Wait for `listening on 0.0.0.0:9000`. Leave this window open and type nothing more in it.
+
+**Terminal 2: the client (a student)**
+1. Open a second PowerShell window the same way and put it next to the first one.
+2. `cd D:\cn\online_exam_server`
+3. Either run the automatic demo: `python client.py demo`
+4. Or play a student yourself: `python client.py --student S0020 interactive`, then type the commands below.
+
+| Command typed inside the client | What it does |
+|---|---|
+| `login` | log in and receive a session token |
+| `paper` | show the questions |
+| `save Q1 B` | save answer B for question Q1 (question ids are case-sensitive: Q1, not q1) |
+| `hb` | send a heartbeat |
+| `status` | show which answers the server has confirmed |
+| `drop` | simulate the Wi-Fi cutting out; the next command reconnects and resumes |
+| `submit` | final submission |
+| `quit` | leave the client and return to PowerShell |
+
+**Other useful commands (in the project folder)**
+
+| Purpose | Command |
+|---|---|
+| threaded server instead of asyncio | `python server_threaded.py --new-exam 1` |
+| restart after a crash, keeping answers and timer | `python server_async.py` (without `--new-exam`) |
+| kill the server hard (crash demo, third window) | `Get-Process python \| Where-Object {$_.CommandLine -like "*server_async*"} \| Stop-Process -Force` |
+| load test with 500 simulated students | `python loadgen/loadgen.py --students 500 --arrival-window 10 --save-interval 5 --submit-after 40 --disconnect-frac 0.05 --verify-db data/exam.db --out results/demo` |
+| run all 57 tests | `python -m unittest discover -s tests` |
+| stop the server | Ctrl+C in Terminal 1 |
+
+**Common problems:** "can't open file" means you are not in `D:\cn\online_exam_server` (repeat the `cd`);
+"connection refused" means the server window is not running; "ALREADY_SUBMITTED" means that student already
+submitted, so use another number such as `S0021`.
+
 ## 1. Ten-minute demo plan
 
 Prepare two terminals in the project folder before the viva, plus Task Manager (or a third terminal for `Stop-Process`).

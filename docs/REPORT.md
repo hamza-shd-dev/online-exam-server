@@ -1,7 +1,7 @@
 # Transport-Layer Design, Load Testing and Hardening of a Scalable Online-Exam Server
 
 **Computer Networks – Assignment 3 (D4 Technical Report)**
-Group: Ali (reg. no. ______), Hamza (reg. no. ______), Qais (reg. no. ______) · Code: `online_exam_server/` · Raw data: `results/`
+Group: Ali Abbas (SP25-BSE-014), Hamza Shahzad (SP25-BSE-047), Muhammad Qais Shah (SP25-BSE-095) · Code: `online_exam_server/` · Raw data: `results/`
 
 > Every number in this report was measured by the scripts in `experiments/` and `labnet/` and comes from
 > `results/RESULTS.md` (mean ± 95 % confidence half-width, Student-t). Anything not measured is marked
@@ -136,15 +136,8 @@ time also comes from the database, so the timer continues and is not reset.
 Python 3.12, standard library only for the server (`socket`, `threading`, `asyncio`, `sqlite3`, `hashlib`,
 `hmac`, `secrets`); `psutil`/`matplotlib` only for measurement and graphs.
 
-| Module | Lines of responsibility |
-|---|---|
-| `protocol.py` | framing; `recv_exact`/`send_all` loops for partial reads/writes; idle vs read timeout; asyncio versions |
-| `store.py` | schema, WAL, writer thread, per-save/group/unsafe policies, idempotent SQL, recovery |
-| `session.py` | PBKDF2 passwords, 128-bit tokens, server timer, committed-state cache |
-| `limits.py` | token buckets, NAT-aware `ConnectionLimiter`, `InflightLimiter` |
-| `service.py` | the protocol logic shared by both servers |
-| `server_threaded.py`, `server_async.py`, `server_common.py` | V1, V3, socket options |
-| `client.py`, `loadgen/` | client library, asyncio load generator, verification of lost answers |
+Modules: `protocol.py` (framing, timeouts), `store.py` (WAL, writer thread, flush policies, recovery), `session.py`
+(tokens, timer), `limits.py` (NAT-aware limits), `service.py` (shared logic), the two servers, `client.py` and `loadgen/`.
 
 **Testing** (`python -m unittest discover -s tests`, 57 tests, all passing; each end-to-end test runs on both servers):
 framing with 1-byte-at-a-time delivery, glued frames and 2 MB partial writes; malformed/oversized frames; store
@@ -184,13 +177,8 @@ for TIME_WAIT to drain) with different seeds, each time with a fresh server proc
 metrics, `acked.json` + `verify.json` (lost-answer check against the database file), `tcp_states.csv`
 (netstat/ss), nstat deltas, `ss -s`/`ss -tin` snapshots and SYN pcaps (lab). In total 351 runs (all completed; 0 lost answers).
 
-**Runs that were redone (all original data kept in `results/_discarded/`):**
-(1) a lab SYN-flood run with random spoofed sources never reached the server (no route back inside an internal
-network), so we spoofed unused addresses inside the lab subnet instead; (2) the first lab SYN-flood comparison showed that
-Linux keeps accepting SYNs from "proven" peers, so we also disabled the TCP metrics cache (§8); (3) lab Nagle at 200
-students saturated the server's CPU inside the VM, so we used 50; (4) lab E8 with 50 students per group saturated the
-shared group link, so we used 5; (5) one lab E8 run and lab E6 rep 1 were measured again because the laptop slept during a
-run, or the run used an older setting.
+**Redone runs.** Five lab runs were repeated after setup problems (unreachable spoofed SYNs, TCP metrics cache, CPU or
+link saturation, laptop sleep); the original data is kept in `results/_discarded/`.
 
 **How emulation differs from a real exam day.** Clients and server share one machine (client CPU competes with the
 server; we record the load generator's own CPU); all students in a group share one emulated link; loopback and Docker
@@ -229,19 +217,11 @@ SAVE every 5 s (6× the real rate), heartbeat every 10 s, final SAVE + SUBMIT at
 
 Zero lost answers and zero failed students in all 40 runs.
 
-**Repeat at 2,000 students in a second session (E1r, daytime, 5 reps each):**
+**Repeat at 2,000 students (E1r, next day, 5 reps):** SAVE p99 133.6 ± 58.2 ms (threads) vs 116.7 ± 37.4 ms (asyncio),
+CPU 100 % vs 77 %, Jain 0.956 vs 0.968.
 
-| model | LOGIN p95 (ms) | SAVE p50 (ms) | SAVE p99 (ms) | SUBMIT p99 (ms) | CPU mean (%) | peak RSS (MB) | threads | handles | Jain |
-|---|---|---|---|---|---|---|---|---|---|
-| threads | 70.4 ± 10.5 | 28.8 ± 0.8 | **133.6 ± 58.2** | 167.3 ± 71.5 | 100.2 ± 3.3 | 100.1 | 2,004 | 10,252 | 0.956 ± 0.019 |
-| asyncio | **111.3 ± 31.2** | 32.6 ± 0.9 | **116.7 ± 37.4** | 135.9 ± 56.3 | 76.7 ± 2.9 | 186.1 | 3 | 2,246 | 0.968 ± 0.011 |
-
-**The machine's speed drifted between sessions.** E1 ran during the night; E1r ran the next day with identical code and
-settings. At 2,000 students the night session had 5× worse SAVE tails for threads (685 vs 134 ms), 3× worse for asyncio
-(332 vs 117 ms), and an asyncio login p95 of 3.1 s instead of 0.11 s. We cannot say for sure what was different
-(power/thermal state of the laptop or background activity are the likely causes). Two consequences: (1) we only compare
-configurations measured **in the same session** (later reruns interleave configurations, rep 1 of each, then rep 2 …);
-(2) we only draw conclusions that hold in **both** sessions.
+**Session drift.** E1 ran at night, E1r the next day with identical settings, and the night tails were 3–5× worse.
+We therefore compare only configurations measured in the same session and keep only conclusions that hold in both.
 
 **Analysis (conclusions that hold in both sessions).**
 * Up to 1,000 students both models are equivalent. The median SAVE (16–17 ms) is the cost of one fsync on this SSD, so
@@ -253,39 +233,21 @@ configurations measured **in the same session** (later reruns interleave configu
 * **Threads and handles:** 2,003 OS threads and ~10,300 handles vs 3 threads and ~2,250 handles.
 * **Memory (surprise):** asyncio used **more** (186 MB vs 100 MB). On Windows a thread's 512 KB stack is only reserved,
   not committed, while every asyncio (Proactor) connection keeps its own read buffers.
-* **Session-dependent:** in the slow (night) session, the asyncio server could not accept connections fast enough during
-  the arrival phase. Its single event-loop thread was CPU-bound (≈ 105–117 %), connections waited in the accept queue
-  (in rep 1, 187 took ≥ 0.9 s ≈ the first SYN retransmission on Windows, and 62 connects failed and were retried),
-  while logins took only 25–40 ms inside the server. One candidate cause is **PBKDF2 password hashing on the event loop**
-  (in the threaded server the same hashing runs in parallel, because `hashlib` releases the GIL). E1b tests this.
+* **Session-dependent:** in the slow session the single asyncio thread was CPU-bound during arrivals, so connections
+  waited in the accept queue. Candidate cause: PBKDF2 password hashing on the event loop (tested in E1b).
 
 **E1b: password hashing off the event loop.** Same load as E1, asyncio server only, with PBKDF2 either on the event loop
 (`--hash-in-thread 0`, the E1 behaviour) or in a 4-thread pool (`--hash-in-thread 1`). All 20 runs (5 reps each)
 were measured interleaved in one session on 2026-12-02. Figures: none separate; raw data in `results/E1b/`.
 
-| students | hashing | LOGIN p50 (ms) | LOGIN p95 (ms) | connects ≥ 0.9 s | connect failures | SAVE p99 (ms) | CPU mean / peak (%) | threads | Jain |
-|---|---|---|---|---|---|---|---|---|---|
-| 1,000 | on loop | 22.4 ± 3.9 | 40.6 ± 4.4 | 0 | 0 | 75.2 ± 22.9 | 81 / 117 | 3 | 0.971 |
-| 1,000 | thread pool | 25.8 ± 4.6 | 40.7 ± 5.7 | 0 | 0 | 140.0 ± 164.7 | 86 / 138 | 7 | 0.913 |
-| 2,000 | on loop | 297.9 ± 493.2 | 1,416.7 ± 1,418.7 | 54.4 (all in rep 1: 272) | 26.6 (all in rep 1: 133) | 485.6 ± 496.8 | 102 / 118 | 3 | 0.924 |
-| 2,000 | thread pool | **58.7 ± 76.0** | **215.5 ± 428.9** | **0** | **0** | 447.1 ± 326.4 | 111 / 176 | 7 | 0.913 |
-
-Login p95 per repetition at 2,000 students (on loop → thread pool, same seed): 3,453 → 833, 853 → 47, 1,023 → 91,
-988 → 57, 767 → 50 ms.
+At 2,000 students: login p95 1,416.7 ± 1,418.7 ms (on loop) → **215.5 ± 428.9 ms** (thread pool); slow set-ups 54.4 → **0**;
+connect failures 26.6 → **0**; SAVE p99 unchanged (486 vs 447 ms). At 1,000 students no difference (p95 ≈ 41 ms both).
 
 **Analysis.**
-* **The hypothesis holds.** At 2,000 students, hashing in a thread pool lowered the login p95 in **every** paired repetition
-  (by 4–20×), and the slow connection set-ups and connect failures disappeared. The confidence intervals are wide because
-  rep 1 was much slower than the others for both settings (session drift again), but the paired comparison is one-sided.
-* **Why:** PBKDF2 holds the CPU for several ms per login. On the event loop that blocks `accept()` and every other
-  connection, so during the 10 s arrival phase the accept queue fills up and SYNs are retransmitted. In the pool,
-  `hashlib` releases the GIL, so hashing runs on other cores in parallel (peak CPU 118 % → 176 %) while the loop keeps
-  accepting.
-* **What it does not change:** SAVE latency (p50 25–28 ms, p99 ≈ 450–490 ms with overlapping intervals) is set by the
-  disk and the request rate, not by logins. At 1,000 students there is no measurable benefit, because the loop is not yet
-  saturated during arrivals; the larger SAVE p99 there (140 ± 165 ms) comes from one slow repetition and is not significant.
-* **Cost:** 4 extra threads and slightly higher mean CPU; memory unchanged (109 / 186 MB).
-* **Conclusion:** the recommended configuration (§9) is asyncio **with** CPU-heavy work (password hashing) in a thread pool.
+* **The hypothesis holds.** At 2,000 students, hashing in a thread pool lowered login p95 in every paired repetition
+  (4–20×) and removed the slow set-ups and connect failures: `hashlib` releases the GIL, so hashing runs on other
+  cores while the loop keeps accepting. SAVE latency is unchanged (set by the disk). **Recommendation:** asyncio with
+  password hashing in a thread pool.
 
 **Degradation points:** both models meet the targets up to 1,000 students at 6× the real save rate. At 2,000 students
 (≈ 520 req/s) tails grow, and how much depends on the machine's state; under a slower CPU, threads lose on tail
@@ -296,15 +258,8 @@ stay well below these points.
 2,000 logins (threaded server, per-IP login limits lifted so only the backlog is measured). Figures: `e2_login.png`,
 `e2_setup_cdf.png`, `lab_e2_counters.png`, `lab_e2_setup_cdf.png`; pcaps `results/LAB_E2/raw/*/rep*/syn.pcap`.
 
-Windows host:
-
-| arrival | backlog | login p50 (ms) | login p95 (ms) | login max (ms) | setups ≥ 0.9 s | connect errors (retried) | students failed |
-|---|---|---|---|---|---|---|---|
-| all at once | 16 | 2,036.8 ± 266.8 | 3,224.5 ± 307.9 | 4,344 | 1,526 | 442.8 ± 31.6 | 0 |
-| all at once | 128 | 2,102.2 ± 335.1 | 2,722.8 ± 331.9 | 3,550 | 1,622 | 324.0 ± 102.9 | 0 |
-| all at once | 1024 | 2,160.3 ± 183.5 | 2,627.3 ± 230.8 | 3,270 | 1,838 | 174.2 ± 83.8 | 0 |
-| over 10 s | 16–1024 | 32–33 | 49–51 | 81–105 | 0 | 0–0.2 | 0 |
-| over 60 s | 16–1024 | 23 | 33–34 | 67–95 | 0 | 0 | 0 |
+**Windows host** (5 reps): all 2,000 at once gave login p95 2.6–3.2 s and 174–443 refused connects (fewer with a
+larger backlog), but every student got in after retries; spread over 10 s or 60 s, p95 was 33–51 ms with 0 errors.
 
 Linux lab (kernel counters from `nstat` on the server, client SYN retransmissions on the campus host):
 
@@ -406,13 +361,9 @@ backoff with full jitter, they are spread over ~4 s instead of arriving in one w
 it to return; none are lost.
 
 ### 6.6 E6 / LAB E6 / dead peer: Heterogeneous clients and keep-alive vs heartbeat (items 4, 6, 7)
-Windows (application-level delay, 1,000 students, asyncio). Figures: `e6_groups.png`, `e6_silent.png`, `lab_e6_*.png`,
-`lab_deadpeer.png`.
-
-| idle timeout | SAVE p95 campus / broadband / mobile (ms) | Jain campus / mobile / all | silent client dropped after: mean / max (s) |
-|---|---|---|---|
-| 30 s | 37.1 / 45.8 / 158.1 | 0.985 / 0.997 / 0.54 | 27.0 ± 0.4 / 29.7 |
-| 75 s | 33.6 / 44.8 / 158.8 | 0.987 / 0.998 / 0.54 | 72.3 ± 1.0 / 74.9 |
+**Windows** (application-level delay, 1,000 students): SAVE p95 34–37 / 45–46 / 158 ms (campus / broadband / mobile),
+Jain 0.985–0.998 within groups; a silent client was dropped after 27–30 s (idle 30 s) or 72–75 s (idle 75 s).
+Figures: `lab_e6_groups.png`, `lab_deadpeer.png`.
 
 Linux lab with real `tc netem` (1,000 students: 500 campus, 300 broadband, 200 mobile; SAVE and heartbeat every 10 s;
 `durability=unsafe` so the lab's slow virtual disk does not hide network effects):
@@ -453,18 +404,9 @@ address. Figures: `e7_failure_rate.png`, `e7_login.png`.
 | 2,900 slow clients, our defences | **0 %** | 30.2 ± 4.5 | 1,617 ± 662 (attacker's own count) | 1,500 |
 | naive strict per-IP limit (20 conns, 5 logins/s), no attack | **83.1 ± 0.2 %** | 12,530 ± 114 | – | 0 |
 
-**E7b, re-measured after the lingering-close fix (§8):**
-
-| case | could not log in (before → after) | BUSY replies the clients actually received (rep 1) | how they failed |
-|---|---|---|---|
-| slow clients, defences off | 26.1 % → **18.4 ± 2.8 %** | ~3 → **3,656** | before: `ConnectionAbortedError` (RST); after: gave up after repeated `BUSY` |
-| naive strict per-IP limit | 83.1 % → **82.3 ± 0.1 %** | ~1 → **6,068** | before: RST; after: `BUSY` (753) / `RATE_LIMITED` (70) |
-
-Clients now receive the reason and `retry_after_ms` and back off as designed. The failure rate for slow_weak fell by
-~8 percentage points, but E7 and E7b were measured in different sessions (and we found the machine's speed drifted
-between sessions, §6.1), so we treat that number as indicative only. The clear, session-independent result is the
-mechanism: rejected clients now receive `BUSY` instead of a reset. It cannot rescue a lab that a per-IP policy rejects
-by design.
+**E7b** (after the lingering-close fix, §8): rejected clients now receive `BUSY` + `retry_after_ms` instead of a reset
+(3,656 BUSY replies in rep 1 instead of ~3) and back off as designed; failure rates were 18.4 % (defences off) and
+82.3 % (strict per-IP), measured in another session, so we treat the change as indicative only.
 
 **Analysis.** Without read/login timeouts and a pre-login per-IP cap, 2,900 connections that send one byte every
 5 s occupy almost all of the 3,000 connection slots (and 2,900 threads), and a quarter of the students are locked out.
@@ -475,14 +417,8 @@ Per-IP limits must therefore stay loose, and strictness belongs to per-session l
 
 ### 6.8 E8 / LAB Nagle / LAB E8: Nagle, socket buffers, congestion control (items 5, 6, 7)
 
-Windows loopback, 200 students, SAVE every 0.5 s (all 20 runs interleaved in one session on 2026-12-02):
-
-| NODELAY | header and body sent | SAVE p50 (ms) | p95 (ms) | p99 (ms) |
-|---|---|---|---|---|
-| on | one write | 18.7 ± 0.2 | 29.2 ± 1.9 | 38.6 ± 8.1 |
-| on | two writes | 20.2 ± 0.1 | 35.0 ± 0.6 | 41.8 ± 2.7 |
-| off | one write | 18.8 ± 0.1 | 29.0 ± 1.3 | 37.7 ± 4.0 |
-| off | two writes | 20.1 ± 0.1 | 34.7 ± 0.3 | 41.3 ± 0.8 |
+**Windows loopback** (200 students, one session): all four NODELAY × write-pattern settings gave SAVE p50 18.7–20.2 ms
+with overlapping intervals, i.e. no Nagle effect on loopback.
 
 Linux lab, real link (campus, RTT 4 ms), 50 students, SAVE every 0.5 s, `durability=unsafe`:
 
@@ -515,16 +451,9 @@ broadband (10 Mbit/s, RTT 30 ms, 0.1 % loss) students:
 * **Nagle (item 5).** On a real Linux link, the write-write-read pattern with Nagle **on** costs **+47 ms per request**
   (8.4 → 55.8 ms median), exactly one delayed-ACK period, and the packet trace shows the body waiting for the ACK of the
   header. TCP_NODELAY removes it completely, and so does sending each message in **one** `send()` (our protocol does
-  both). **On Windows loopback, Nagle has no measurable effect**: with all four configurations measured in the same
-  session, NODELAY off and on differ by ≤ 0.1 ms on the median and the intervals overlap everywhere. Loopback has no real
-  RTT and Windows acknowledges loopback data almost at once, so the header's ACK arrives before the body would have to
-  wait. Splitting the message costs ~1.5 ms whether NODELAY is on or off (one extra system call and segment). An earlier
-  comparison that showed +9.6 ms and a p99 of 123 ms for "off, two writes" mixed rows from two sessions; it was a session
-  effect, not Nagle, and is kept in `results/_discarded/`. Nagle therefore has to be studied on a real link (the lab).
-* **Measurement lesson:** our first Nagle runs showed no effect anywhere. The trace showed header and body leaving
-  0.05 ms apart even with "NODELAY off", because **Python's asyncio enables TCP_NODELAY on every connection by default**,
-  and our load generator never switched it off. After setting the option explicitly both ways, all "NODELAY off"
-  configurations (E3, E8, lab) were measured again; the old runs are kept in `results/_discarded/`.
+  both). On Windows loopback Nagle has no measurable effect, because loopback ACKs arrive almost at once.
+* **Measurement lesson:** Python's asyncio enables TCP_NODELAY by default, so our first "NODELAY off" runs were not;
+  all such runs were redone with the option set explicitly (old runs in `results/_discarded/`).
 * **Buffers / flow control (item 6).** On broadband, a 16 KB send buffer is measurably slower (1.074 vs 0.954 s): Linux
   doubles `SO_SNDBUF` to ~32 KB, and 32 KB / 30 ms ≈ 1.1 MB/s caps throughput just below the 10 Mbit/s link
   (1.25 MB/s). On mobile, the ideal transfer time is 1 MB / 2 Mbit/s ≈ 4.2 s. The measured 7.5–11 s is dominated by
@@ -673,6 +602,5 @@ Logging; PRAGMA synchronous. 10. Python documentation: `socket`, `asyncio`, `sql
 for the Queuing Formula L = λW", Operations Research, 1961. 12. R. Jain, D. Chiu, W. Hawe, "A Quantitative Measure of Fairness
 and Discrimination", DEC-TR-301, 1984. 13. M. Brooker, "Exponential Backoff and Jitter", AWS Architecture Blog, 2015.
 
-**Tools and AI assistance.** Python 3.12, SQLite, matplotlib, psutil, Docker Desktop (WSL2), iproute2/tc netem, tcpdump,
-hping3, ss, nstat. An AI assistant (Claude, Anthropic) was used to draft code, tests, experiment scripts and parts of this
-text. All of it was run, tested and checked by us; every number comes from our own measurements in `results/`.
+**Tools and AI declaration.** Python 3.12, SQLite, Docker, tc netem, tcpdump, ss/nstat. An AI assistant (Claude) helped
+with parts of the code and text; we reviewed, tested and can explain all of it. All results are from our own runs.

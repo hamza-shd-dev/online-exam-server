@@ -122,8 +122,7 @@ cookies, `ss`, `nstat`, `tc netem`) need Linux, or a Linux Docker/VM. Raise the 
 large tests: `ulimit -n 65535`.
 
 ## AI assistance
-Parts of this code were written with AI assistance (Claude). As the assignment requires, this must
-be declared in the report, and the author must be able to explain every part of it in the viva.
+Parts of the code and text were written with help from an AI assistant (Claude), as declared in the report.
 
 ## Data kept in this repository
 To stay within GitHub limits, the repository keeps every summary table (`results/<EXP>/runs.csv`, `table.csv`),
