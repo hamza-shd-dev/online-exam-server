@@ -386,8 +386,8 @@ or RST ever arrives: a half-open connection):
 | app heartbeat / idle timeout 30 s | 30 s | **30.7 ± 0.7** |
 | TCP keep-alive 10 s + 3 × 5 s | 25 s | **26.1 ± 0.5** |
 
-**Analysis.** Latency per group follows the path RTT, and fairness **within** each group is 0.985–0.998, above the 0.9
-target. Across groups Jain is 0.54, as expected for paths with ~30× different RTT; the assignment target applies only
+**Analysis.** Latency per group follows the path RTT, and fairness **within** each group is 0.985–0.998 on Windows and
+0.957–0.996 in the Linux lab, above the 0.9 target in both. Across groups Jain is 0.54, as expected for paths with ~30× different RTT; the assignment target applies only
 to comparable paths. Both dead-peer mechanisms match their formulas within ~1 s. Our heartbeat (20 s) + idle timeout
 (75 s) detects a dead or frozen client in ≤ 75 s. Unlike default keep-alive (2 h) it also covers a *frozen
 application* whose kernel still ACKs. It costs ~15–20 bytes/s per student and keeps NAT mappings warm. Keep-alive
@@ -497,7 +497,7 @@ commit grow from 1.3 (100 students) to 9.3 (2,000). The writer is a *bulk-servic
 for per-save flushing, and E3 per-save confirms it (writes pile up, 16–17 s to clear the spike). The model also ignores
 CPU/GIL contention, which is what actually limits both servers at 2,000 students (E1).
 
-**7.4 TIME_WAIT.** N_TW = rate × T_TW: 392/s × 40 s = 15,692 predicted vs **14,893** measured on the client (capped by the
+**7.4 TIME_WAIT.** N_TW = rate × min(elapsed time, T_TW): after 40 s of the test, 392/s × 40 s = 15,692 predicted vs **14,893** measured on the client (capped by the
 16,384-port range minus ports in use), limit ≈ 16,384 / 120 s = **137 conn/s** per client IP on Windows; Linux ≈ 28,232 / 60
 s = **471 conn/s**. Measured TIME_WAIT duration ≈ 120 s (Windows) and ≈ 60 s (Linux, independent of `tcp_fin_timeout`).
 
