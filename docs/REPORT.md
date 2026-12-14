@@ -4,8 +4,8 @@
 Group: Ali Abbas (SP25-BSE-014), Hamza Shahzad (SP25-BSE-047), Muhammad Qais Shah (SP25-BSE-095) · Code: `online_exam_server/` · Raw data: `results/`
 
 > Every number in this report was measured by the scripts in `experiments/` and `labnet/` and comes from
-> `results/RESULTS.md` (mean ± 95 % confidence half-width, Student-t). Anything not measured is marked
-> **PENDING** or labelled as *theory*.
+> `results/RESULTS.md` (mean ± 95 % confidence half-width, Student-t). Anything not measured is labelled
+> as *theory*.
 
 ---
 
@@ -139,11 +139,11 @@ Python 3.12, standard library only for the server (`socket`, `threading`, `async
 Modules: `protocol.py` (framing, timeouts), `store.py` (WAL, writer thread, flush policies, recovery), `session.py`
 (tokens, timer), `limits.py` (NAT-aware limits), `service.py` (shared logic), the two servers, `client.py`, a tkinter desktop client `gui_client.py` on the same protocol, and `loadgen/`.
 
-**Testing** (`python -m unittest discover -s tests`, 57 tests, all passing; each end-to-end test runs on both servers):
+**Testing** (`python -m unittest discover -s tests`, 61 tests, all passing; each end-to-end test runs on both servers):
 framing with 1-byte-at-a-time delivery, glued frames and 2 MB partial writes; malformed/oversized frames; store
 idempotency and group commit; full exam flow; duplicate/stale saves; resume; auto-reconnect; wrong
 password/token; login and read timeouts; connection cap; per-session rate limit not affecting a neighbour on the same IP;
-pre-login per-IP cap; deadline enforcement; 40 concurrent students with no lost or duplicated answers; and a
+pre-login per-IP cap; token-bucket refill, burst and cap; deadline enforcement; 40 concurrent students with no lost or duplicated answers; and a
 **crash test** that hard-kills the server process while 20 students save, then verifies every ACKed answer in
 the database after restart (400 checked, 0 lost, on both servers).
 
@@ -175,7 +175,9 @@ connection per student; exponential backoff with full jitter (base 0.25 s, cap 8
 for TIME_WAIT to drain) with different seeds, each time with a fresh server process and database. We report
 **mean ± 95 % confidence half-width (Student-t)**. Per run we keep per-request and per-connection CSVs, per-second server
 metrics, `acked.json` + `verify.json` (lost-answer check against the database file), `tcp_states.csv`
-(netstat/ss), nstat deltas, `ss -s`/`ss -tin` snapshots and SYN pcaps (lab). In total 351 runs (all completed; 0 lost answers).
+(netstat/ss), nstat deltas, `ss -s`/`ss -tin` snapshots and SYN pcaps (lab). In total 351 runs (all completed; 0 lost answers). **Second machine:** a 500-student run on a
+second laptop (Intel i5-10310U, 7.8 GB RAM, Windows 11) also lost 0 of 3,191 ACKed answers, with SAVE p95 26 ms and
+Jain 0.98 (`results/second_machine/`).
 
 **Redone runs.** Five lab runs were repeated after setup problems (unreachable spoofed SYNs, TCP metrics cache, CPU or
 link saturation, laptop sleep); the original data is kept in `results/_discarded/`.
@@ -552,7 +554,7 @@ protect the SYN queue but not the CPU, and an application-level flood of valid l
 
 | setting | recommended value | trade-off (measured) |
 |---|---|---|
-| concurrency model | **asyncio**, with password hashing in a thread pool | half the SAVE tail of threads at 2,000 students and 3 instead of 2,003 threads; needs CPU work moved off the loop (E1, E1b); uses more memory on Windows (186 vs 101 MB) |
+| concurrency model | **asyncio**, with password hashing in a thread pool | lower SAVE tail than threads at 2,000 students in both sessions (332 vs 685 ms; 117 vs 134 ms) and 3 instead of 2,003 threads; needs CPU work moved off the loop (E1, E1b); uses more memory on Windows (186 vs 101 MB) |
 | durability | **WAL + synchronous=FULL + group commit** | +110–130 ms median in the spike vs no fsync; per-save misses the 10 s deadline target (16–17 s) |
 | connection model | **one persistent connection, client closes first** | 25× lower latency than per-request; no port exhaustion; TIME_WAIT spread over clients |
 | listen backlog / somaxconn | **4096 / 4096** | 0 overflows for a 2,000-login burst (vs ~6,500 with 128); costs only kernel memory |
@@ -561,9 +563,9 @@ protect the SYN queue but not the CPU, and an application-level flood of valid l
 | limits | pre-login per IP: 500 conns, 200 logins/s (burst 1000); per session: 10 req/s; global 3,000 conns, 1,000 in flight | NAT labs unaffected (naive per-IP limit: 83 % locked out); BUSY + retry_after under overload |
 | retries | exponential backoff with full jitter, base 0.25 s, cap 8 s | crash recovery: 95 % of 1,000 students back within ~2–2.4 s, no thundering herd |
 | TCP_NODELAY | on (and always one `send()` per message) | no effect when messages are single writes (and none at all on Windows loopback); protects against write-write-read, +47 ms per request on a real 4 ms link (lab) |
-| exam start | open the exam over ≥ 10–60 s (staggered "start" button per room) | 2,000-at-once burst: p95 2.6–7 s; over 10 s: < 0.6 s |
+| exam start | open the exam over ≥ 10–60 s (staggered "start" button per room) | 2,000-at-once burst: p95 2.6–7 s; over 10 s: p95 ≤ 0.65 s |
 
-**Per stakeholder.** *Students:* answers are never lost (0 in 351 runs), logins < 0.1 s for a staggered start, mobile
+**Per stakeholder.** *Students:* answers are never lost (0 in 351 runs), login p95 < 0.1 s (Windows) and ≤ 0.65 s (Linux lab) for a staggered start, mobile
 students tolerated by long idle timeouts and retries. *Exam cell:* server-side timer survives crashes (0 timer
 jumps); all submissions in a 5 s spike acknowledged within 5.5 s. *IT security:* SYN cookies, read/login timeouts and
 per-IP pre-login caps defeat SYN floods and slow clients in our tests, without punishing NAT. *Network admins:*
