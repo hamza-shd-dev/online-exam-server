@@ -39,7 +39,7 @@ laptop) are two separate programs that run at the same time, so each needs its o
 | restart after a crash, keeping answers and timer | `python server_async.py` (without `--new-exam`) |
 | kill the server hard (crash demo, third window) | `Get-Process python \| Where-Object {$_.CommandLine -like "*server_async*"} \| Stop-Process -Force` |
 | load test with 500 simulated students | `python loadgen/loadgen.py --students 500 --arrival-window 10 --save-interval 5 --submit-after 40 --disconnect-frac 0.05 --verify-db data/exam.db --out results/demo` |
-| run all 57 tests | `python -m unittest discover -s tests` |
+| run all 62 tests | `python -m unittest discover -s tests` |
 | stop the server | Ctrl+C in Terminal 1 |
 
 **Common problems:** "can't open file" means you are not in `D:\cn\online_exam_server` (repeat the `cd`);

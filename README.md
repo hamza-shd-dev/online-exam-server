@@ -55,7 +55,7 @@ python client.py demo --port 9001 --student S0002
 ```powershell
 python -m unittest discover -s tests -v
 ```
-57 tests, about 35 s. Every end-to-end test runs against **both** servers:
+62 tests, about 45 s. Every end-to-end test runs against **both** servers:
 
 | File | What it proves |
 |---|---|
