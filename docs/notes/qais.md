@@ -54,3 +54,60 @@ Raw output is in `results/second_machine/` (`summary.json`, `verify.json`, CSV f
   investigate the cause (SYN retransmit/backlog during the 10 s arrival burst is my guess, not verified).
 - Limits: this was one machine running both server and clients over loopback, so there is no real
   network latency, and the load generator competes with the server for the same CPU.
+
+---
+
+# Day 2 notes (14 Dec 2026): limits.py and loadgen
+
+Read: `limits.py`, `client.py` (retry engine), `loadgen/loadgen.py`.
+
+## 1. Why per-IP limits must be loose (NAT)
+
+Many students in one lab sit behind a single NAT, so the server sees one public IP for all of them.
+A strict rule like "5 connections per IP" would block almost the whole lab at the start of the exam.
+So before login (when the server only knows the IP) the limits are generous: up to 500 not-yet-logged-in
+connections per IP and 200 logins/s per IP (burst 1000). That still stops one machine opening 50,000 sockets.
+After login the server knows the student, so the strict limit is per session token (10 requests/s, burst 30).
+A normal client sends about 1 request every 10-30 s, so only a buggy client hits it, and it only hurts that one
+student, not the lab. (Experiment E7 `nat_strict` shows what happens with a strict per-IP rule.)
+Limit: this is not DoS immunity. A botnet with many IPs still gets through stage 1.
+
+## 2. How the token bucket works (`TokenBucket` in limits.py)
+
+- The bucket holds at most `burst` tokens and starts full. It refills at `rate` tokens per second.
+- Each request calls `try_take()`. It first adds the tokens earned since the last call
+  (`min(burst, tokens + elapsed * rate)`), then takes 1 token if at least 1 is there. No token means the request is rejected.
+- So short bursts are allowed (up to `burst` requests at once), but the long-term average cannot go above `rate`.
+- `wait_time_ms()` says how long until 1 token is available. That number goes to the client as `retry_after_ms`.
+- `KeyedRateLimiter` keeps one bucket per key (an IP, or a student session) so one client cannot use up another's tokens.
+
+## 3. Backoff with jitter (`client.py` `_sleep_backoff`)
+
+After a failure or a BUSY reply the client waits `random(0, min(max_backoff, base * 2^attempt))`
+(base 0.25 s, cap 8 s, up to 8 retries). The wait grows exponentially so a struggling server gets breathing room.
+The randomness (full jitter) is the important part: if 2,000 clients lost their connection at the same moment and all
+retried at exactly 1 s, 2 s, 4 s, they would hit the server in synchronized waves (a reconnection storm).
+Random sleeps spread them out. If the server sent `retry_after_ms`, the client waits at least that long.
+Retries are safe because SAVE is idempotent: the same seq is stored at most once.
+In loadgen, `--storm-at N` makes all students drop at second N to test exactly this.
+
+## 4. Little's Law
+
+L = lambda * W: the average number of requests inside the system (L) equals the arrival rate (lambda)
+times the average time each one spends there (W). Report section 7.2 uses it to size `max_inflight`.
+For the real exam: 2,000 students, SAVE every 30 s plus heartbeat every 20 s gives lambda of about 167 req/s.
+With W of about 20 ms, L = 167 * 0.02, about 3 requests at once. `max_inflight` is 1,000, so it is far from full.
+The measured L in the report is a bit lower than predicted because W is measured at the client and includes
+network and queue time outside the server.
+
+## 5. SYN cookies
+
+A TCP connection starts with SYN, SYN-ACK, ACK. Normally the server keeps state for every half-open connection in
+the SYN queue. In a SYN flood (spoofed SYNs) this queue fills up and real clients' SYNs are dropped. They retransmit
+after 1 s, then 3 s, which shows up as slow connection setup. With SYN cookies the server encodes the connection
+info in the SYN-ACK sequence number and keeps no state until the client's ACK comes back. So the queue cannot be
+filled by fake SYNs. Report section 7: with cookies off, 482 of 500 setups took 0.9 s or more and login p95 was about
+39.7 s; with cookies on, login p95 was about 27 ms. Cost: some TCP options (such as window scaling) may be lost
+under attack only. Recommendation: `tcp_syncookies = 1` (the Linux default).
+This also explains the 1-second connect setups in my own load test (21 of 535 took over 900 ms), which look like one
+SYN retransmit. That is my guess and I did not verify it.
