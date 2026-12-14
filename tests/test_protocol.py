@@ -67,6 +67,12 @@ class FramingTests(unittest.TestCase):
         with self.assertRaises(P.FrameTooLarge):
             P.read_message(self.b, 5, 5)
 
+    def test_encode_oversized_message_rejected(self):
+        """encode_message() must also reject payloads larger than MAX_MESSAGE_SIZE."""
+        msg = {"type": "PAPER", "padding": "x" * (P.MAX_MESSAGE_SIZE + 1)}
+        with self.assertRaises(P.FrameTooLarge):
+            P.encode_message(msg)
+
     def test_invalid_json_rejected(self):
         body = b"{not json"
         self.a.sendall(struct.pack("!I", len(body)) + body)
