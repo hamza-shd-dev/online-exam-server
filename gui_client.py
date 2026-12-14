@@ -117,6 +117,8 @@ class ExamWindow:
         left = tk.Frame(self.exam_frame, bg="white")
         left.pack(side="left", fill="y", padx=(10, 4), pady=10)
         tk.Label(left, text="Questions", fg=PURPLE, bg="white", font=("Segoe UI", 11, "bold")).pack(anchor="w")
+        self.saved_label = tk.Label(left, text="Saved 0/0", fg="gray", bg="white", font=("Segoe UI", 9))
+        self.saved_label.pack(anchor="w", pady=(0, 4))
         self.qlist = tk.Listbox(left, width=24, height=22, activestyle="none", selectbackground=PURPLE)
         self.qlist.pack(fill="y", expand=True)
         self.qlist.bind("<<ListboxSelect>>", lambda e: self.show_question())
@@ -219,9 +221,15 @@ class ExamWindow:
         self.qlist.delete(0, "end")
         held = dict(self.client.server_saved)
         held.update({q: seq for q, (seq, _) in self.client.acked.items()})
+        saved_count = 0
         for q in self.questions:
-            mark = f"  ✓ seq {held[q['id']]}" if q["id"] in held else ""
+            if q["id"] in held:
+                saved_count += 1
+                mark = f"  ✓ seq {held[q['id']]}"
+            else:
+                mark = ""
             self.qlist.insert("end", f"{q['id']} ({q['marks']} marks){mark}")
+        self.saved_label.configure(text=f"Saved {saved_count}/{len(self.questions)}")
         if keep:
             self.qlist.selection_set(keep[0])
 
