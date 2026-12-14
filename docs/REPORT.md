@@ -49,13 +49,13 @@ a path group · CPU/memory/FDs documented at 2,000 clients.
   1 s, then 3 s, 7 s, … of setup delay (Linux: `tcp_syn_retries` = 6).
 * **Connection termination:** the side that sends the first FIN enters **TIME_WAIT** for 2·MSL (Linux 60 s,
   Windows 120 s by default). This protects new connections from old duplicate segments and allows the last ACK
-  to be resent. TIME_WAIT pins a 4-tuple, so a client making many short connections to one server can run out of
+  to be retransmitted. TIME_WAIT pins a 4-tuple, so a client making many short connections to one server can run out of
   **ephemeral ports**.
 * **Keep-alive** (RFC 1122 §4.2.3.6): optional probes after an idle period (default 2 h); detects dead peers and
   half-open connections. An **application heartbeat** does the same at the application level, and also proves
   the peer *application* is responsive.
 * **Nagle's algorithm** (RFC 896/1122) delays small segments while data is unacknowledged. **Delayed ACK**
-  (RFC 1122, up to 500 ms; Linux ~40 ms, Windows ~200 ms) holds ACKs to piggy-back them. Together they hurt
+  (RFC 1122, up to 500 ms; Linux ~40 ms, Windows ~200 ms) holds ACKs to piggyback them. Together they hurt
   write-write-read patterns; `TCP_NODELAY` disables Nagle.
 * **Flow control:** the receive window advertises free buffer space. Throughput ≤ window / RTT, so socket buffer
   sizes matter on long, slow paths.
@@ -276,7 +276,7 @@ Linux lab (kernel counters from `nstat` on the server, client SYN retransmission
 * **Item 1 (accept queue):** with backlog 128, Linux counted ~6,500 accept-queue overflows (`ListenOverflows`).
   Each overflow made the client retransmit its SYN, and the setup-time CDF shows steps at ~1 s and ~3 s (RFC 6298:
   initial RTO 1 s, doubled: the 1st retransmission at 1 s, the 2nd at 3 s), plus a step near 2 s that we did not
-  isolate further. With **backlog = somaxconn = 4096** the counters are exactly 0. Raising somaxconn alone (4096 with
+  isolate further. With **backlog = somaxconn = 4096** the overflow and retransmit counters are all 0. Raising somaxconn alone (4096 with
   backlog 128) changes nothing: the effective queue is min(backlog, somaxconn).
 * **Windows behaves differently:** when the queue is full it actively **refuses** (RST) instead of silently dropping,
   so clients see connection errors (442 → 174 as the backlog grows) and retry. Every student still logged in.
@@ -284,7 +284,7 @@ Linux lab (kernel counters from `nstat` on the server, client SYN retransmission
   calculation (§7.1: < 240 entries even for the worst burst). The SYN queue only becomes the problem under attack (§8).
 * With 0 overflows, the burst login p95 in the lab was still several seconds. That is **our own overload control**:
   2,000 simultaneous logins hit `max_inflight` = 1,000, so the server answered `BUSY` + `retry_after_ms`, and each new
-  session also needs a durable commit on the lab's slow virtual disk. Spreading the start over ≥ 10 s removes all of it
+  session also needs a durable commit on the lab's slow virtual disk. Spreading the start over ≥ 10 s removes this delay
   (p95 0.03–0.6 s).
 
 ### 6.3 E3: Deadline spike: durability policy and TCP_NODELAY
@@ -336,12 +336,12 @@ Linux lab (per request, 200 students):
   rate and then flattening at ~14,900. That is the client running out of its 16,384 ephemeral ports: after that, every
   connect fails, and all 200 students gave up. This matches the estimate (§7.4): max ≈ 16,384 / 120 s ≈ 137 conn/s
   per client IP on Windows, and we opened 392/s.
-* The measured TIME_WAIT lifetime is **~120 s on Windows** and **~60 s on Linux** (drain time incl. our 2 s polling).
+* The measured TIME_WAIT lifetime is **~120 s on Windows** and **~60 s on Linux** (drain time including our 2 s polling interval).
 * **Myth check:** `tcp_fin_timeout` = 10 instead of 60 did **not** shorten TIME_WAIT (61.5–63.6 s in both cases). It
   only limits FIN_WAIT_2; Linux TIME_WAIT is fixed at 60 s.
 * Persistent connections need one handshake per student: 25× lower median latency (19 vs 489 ms), no port pressure.
   **Decision:** one persistent connection per student, and the **client closes first**. This spreads the 2,000
-  TIME_WAIT entries over 2,000 machines, instead of keeping ~14,000 on the server as in the server-closes row.
+  TIME_WAIT entries over 2,000 machines, instead of accumulating ~14,000 on the server as seen in the server-closes row.
 
 ### 6.5 E5: Disconnects, crash and recovery
 1,000 students; 5 % disconnect 1–3 times; the server is **hard-killed at t = 30 s** and restarted 3 s later on the same
@@ -453,15 +453,15 @@ broadband (10 Mbit/s, RTT 30 ms, 0.1 % loss) students:
 * **Nagle (item 5).** On a real Linux link, the write-write-read pattern with Nagle **on** costs **+47 ms per request**
   (8.4 → 55.8 ms median), exactly one delayed-ACK period, and the packet trace shows the body waiting for the ACK of the
   header. TCP_NODELAY removes it completely, and so does sending each message in **one** `send()` (our protocol does
-  both). On Windows loopback Nagle has no measurable effect, because loopback ACKs arrive almost at once.
-* **Measurement lesson:** Python's asyncio enables TCP_NODELAY by default, so our first "NODELAY off" runs were not;
+  both). On Windows loopback Nagle has no measurable effect, because loopback ACKs arrive almost immediately.
+* **Measurement lesson:** Python's asyncio enables TCP_NODELAY by default, so our first "NODELAY off" runs still had Nagle disabled;
   all such runs were redone with the option set explicitly (old runs in `results/_discarded/`).
 * **Buffers / flow control (item 6).** On broadband, a 16 KB send buffer is measurably slower (1.074 vs 0.954 s): Linux
   doubles `SO_SNDBUF` to ~32 KB, and 32 KB / 30 ms ≈ 1.1 MB/s caps throughput just below the 10 Mbit/s link
   (1.25 MB/s). On mobile, the ideal transfer time is 1 MB / 2 Mbit/s ≈ 4.2 s. The measured 7.5–11 s is dominated by
   **loss recovery and queueing**. `ss -ti` on the server during the download shows mobile connections with rtt ≈ 240 ms
   (twice the 120 ms base RTT: packets queue in front of the 2 Mbit/s link), rto 460–480 ms, cwnd 16–21 segments and
-  tens of retransmissions per connection. CIs are wide because loss events are random. Buffer size matters less there because cwnd, not the
+  tens of retransmissions per connection. Confidence intervals (CIs) are wide because loss events are random. Buffer size matters less there because cwnd, not the
   receive window, is the limit.
 * **Congestion control (item 7).** On the lossy mobile path, **cubic** finished faster than **reno** in all three buffer
   settings (p50 7.5–8.6 s vs 8.6–11.0 s), as expected: cubic regrows its window faster after each loss. The confidence
