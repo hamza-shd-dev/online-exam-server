@@ -1,7 +1,7 @@
 # Hamza – notes (14 Dec 2026)
 
 My part: `server_async.py` (V3), `service.py`, `store.py`, `session.py`; experiments E1 (threads vs asyncio),
-E3 (deadline spike and flush policy), E5 (crash recovery). Viva questions 13–17 and 21–24.
+E3 (deadline spike and flush policy), E5 (crash recovery).
 
 ## 1. How one SAVE travels through the server
 

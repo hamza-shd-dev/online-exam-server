@@ -6,7 +6,7 @@ two concurrency models (thread-per-connection and asyncio).
 
 **Contents:** core server + two concurrency models + tests (Phases 1–3), load generator (Phase 4),
 experiments E1–E8 and an isolated Docker lab for the Linux-kernel experiments (Phase 5), measured
-results and graphs (Phase 6), and proposal, report, demo and viva material (Phase 7).
+results and graphs (Phase 6), and proposal and report (Phase 7).
 
 ## Requirements
 * Python 3.10+ (developed on 3.12, Windows 11). Only the standard library is needed.
@@ -91,7 +91,7 @@ Attack-style tests (`experiments/slow_attacker.py`, hping3 in `labnet/lab.py e7`
 your own loopback server or inside the isolated lab; the scripts refuse other targets.
 
 ## Documents (Phase 7)
-`docs/PROPOSAL.md` (D1) · `docs/REPORT.md` (D4) · `docs/VIVA_AND_DEMO.md` (D5) · `docs/STATEMENTS.md` (D6).
+`docs/PROPOSAL.md` (D1) · `docs/REPORT.md` (D4) · `docs/STATEMENTS.md` (D6).
 
 ## Files
 | File | Purpose |
